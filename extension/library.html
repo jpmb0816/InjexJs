@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Script library · InjexJs</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<main></main>
+<dialog id="groupDialog">
+<form id="groupForm">
+<h2>Group</h2>
+<label>Name<input name="title" required placeholder="My sites"></label>
+<label>Description<input name="about" placeholder="What this group does"></label>
+<label>URL patterns · one per line<textarea name="sites" required rows="4" placeholder="*.example.com&#10;https://example.org/orders/*"></textarea></label>
+<footer><button type="button" class="danger">Delete group</button><span></span><button type="button" class="cancel">Cancel</button><button class="primary">Save group</button></footer>
+</form></dialog>
+<dialog id="scriptDialog">
+<form id="scriptForm">
+<h2>Script</h2>
+<div id="imports" class="line">
+<input name="url" type="url" placeholder="Paste a GitHub file or direct HTTPS link" aria-label="Script URL">
+<button type="button" id="load">Load URL</button>
+<button type="button" id="local">Open file</button>
+<input type="file" accept=".js,.txt" hidden id="file">
+</div>
+<div id="origin"></div>
+<div id="auth" hidden>
+<label>GitHub key (optional)<select name="keyId"></select></label>
+<label hidden id="keyLabel">Key name<input name="keyName" maxlength="80" placeholder="Work projects"></label>
+<label hidden id="direct">GitHub token<input name="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a fine-grained token"></label>
+<small id="keyHint"></small>
+<a href="settings.html" target="_blank" rel="noopener">Manage or unlock keys in Settings</a>
+</div>
+<div class="grid">
+<label>Name<input name="title" required></label>
+<label>Group<select name="group"></select></label>
+</div>
+<label>Description<input name="about" placeholder="Optional notes"></label>
+<label class="line"><input type="checkbox" name="inherit">Use group URL patterns</label>
+<textarea name="sites" aria-label="Script patterns" rows="2" placeholder="One URL pattern per line"></textarea>
+<div id="targets"></div>
+<div class="line"><strong>JavaScript</strong><span></span><small>Ctrl + Space for suggestions</small></div>
+<div id="editor"></div>
+<div id="details"></div>
+<label class="line"><input type="checkbox" name="enabled">Run on matching pages</label>
+<label class="line" id="ignore"><input type="checkbox" name="ignore">Ignore future GitHub updates</label>
+<footer><button type="button" class="danger">Delete script</button><span></span><button type="button" class="cancel">Cancel</button><button class="primary">Save script</button></footer>
+</form></dialog>
+<script src="ace/ace.js"></script><script src="ace/mode-javascript.js"></script>
+<script src="ace/theme-tomorrow_night.js"></script><script src="ace/ext-language_tools.js"></script>
+<script type="module" src="app.js"></script></body></html>

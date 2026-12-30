@@ -1,0 +1,101 @@
+# InjexJs
+
+**Version 1.0.0** · Released December 30, 2026 · Chrome 120+
+
+InjexJs runs your JavaScript on websites you choose. Group scripts by site, edit them locally and review GitHub updates before installing. The extension runs without a remote service or a scheduled updater.
+
+[Download v1.0.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.0.0) · [Release history](CHANGELOG.md) · [Developer guide](DEVELOPMENT.md)
+
+| Choose | Download | Next step |
+| --- | --- | --- |
+| Windows setup | [InjexJs-Setup.exe](https://github.com/jpmb0816/InjexJs/releases/download/v1.0.0/InjexJs-Setup.exe) | Run setup, then finish in Chrome |
+| Manual install | [InjexJs.zip](https://github.com/jpmb0816/InjexJs/releases/download/v1.0.0/InjexJs.zip) | Extract the archive and load the extension folder |
+| Edit the extension | [Source code](https://github.com/jpmb0816/InjexJs/tree/v1.0.0) | Follow the developer guide |
+
+The Windows installer is unsigned. Compare the SHA-256 of your download with [SHA256SUMS.txt](https://github.com/jpmb0816/InjexJs/releases/download/v1.0.0/SHA256SUMS.txt). In PowerShell run `Get-FileHash .\InjexJs-Setup.exe -Algorithm SHA256` from your downloads folder. Substitute InjexJs.zip for the manual package.
+
+Your previous Script Injector library is separate. Disable duplicate scripts if you use both.
+
+## Windows installer
+
+Run **InjexJs-Setup.exe**. Setup installs this version offline for the current Windows user. After installation, open chrome://extensions in Chrome, enable **Developer mode**, click **Load unpacked** and paste the folder shown in Setup. Under **Details**, enable **Allow User Scripts**. Upgrades keep the existing installation folder and Chrome library. For a new installation the folder is %LOCALAPPDATA%\InjexJs\extension.
+
+If you loaded the extension from another folder before, Chrome treats the new path as a separate extension. Keep your original copy until you have recreated your library and keys. Avoid enabling duplicate scripts. To keep your existing development library, continue using your original folder.
+
+For future installer updates, run the newer installer in place and click **Reload** on the installed InjexJs card in Chrome. Run the same installer to repair missing files. Setup creates no scheduled tasks. The Start menu contains the folder, guide and uninstaller. To uninstall, use Windows Installed apps, then remove the corresponding Chrome card only if you are ready to delete that library and vault.
+
+To rebuild from the project root, install Inno Setup 6 and run the following PowerShell command.
+
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\installer\build.ps1
+
+## Manual ZIP installation
+
+1. If using the ZIP, extract it into a permanent folder.
+2. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the **extension** folder (the folder containing manifest.json).
+3. In the extension's **Details**, enable **Allow User Scripts** if shown. Keep Developer mode enabled on older Chrome versions.
+4. Open the extension, create a group for `example.com`, then choose **+ Script → Open file** and select **example.user.js**. Check **Run on matching pages**, save and load https://example.com/. A check mark should appear in the tab title.
+
+## Run and edit your first script
+
+1. Open **Library → + Group**. Name the group **Examples**, enter `example.com` as its URL pattern and click **Save group**.
+2. Click **+ Script** beside Examples. Select **Open file** and choose **example.user.js** from the extracted ZIP or the Windows installation directory, one level above the extension folder.
+3. Review the code, leave **Use group URL patterns** checked, enable **Run on matching pages** and click **Save script**. Visit [example.com](https://example.com/) in a new tab. A check mark should appear in its title.
+4. Choose **Edit** beside the script. Keep the commented header and replace the last line with the following JavaScript.
+
+```js
+document.title = '[Demo] ' + document.title
+```
+
+5. Save and reload the website. The title now begins with **[Demo]**. The library shows **Customized**. Saving edits changes only the local copy. It does not change your local source file or push code to GitHub.
+6. Switch off the script or its group and reload to restore the original title.
+
+To start from scratch, skip **Open file**, edit the template and fill in the name. For a self-contained script, use standard browser APIs. The extension wraps each script in a function. Code runs in the same JavaScript environment as the page and can read or change content there. Review imported code and narrow the target URLs before enabling it.
+
+## Managing scripts
+
+- Create groups with a name, description and one site pattern per line. Use `example.com` for both HTTP and HTTPS, `*.example.com` for the domain and subdomains, or `https://example.com/orders/*` for a path prefix. A trailing slash alone matches that exact path. Use `*://*/*` only if you intend to run on every HTTP and HTTPS site.
+- Scripts inherit group targets by default. Uncheck **Use group URL patterns** to replace them with the script's own list. Imported @match lines prefill this list. Review the effective targets before enabling. Regex patterns from the original injector need conversion.
+- Paste or write code, load a local file, or use **Load URL** with a GitHub file link or a direct HTTPS link without redirects. Only install code you trust. Scripts run in the page's main JavaScript world at document idle on top-level page loads. Reload existing tabs after changes. Turning a script off stops future injections. It does not undo previous page changes.
+- New scripts start disabled. Group switches pause all members without changing individual choices. Move scripts through **Edit → Group** before deleting a group.
+- The offline Ace editor supports highlighting, indentation and basic suggestions with Ctrl+Space. Changing existing code marks it **Customized**. Editing only descriptions or targets leaves this badge unchanged. Name and description fields are local labels initialized from the header.
+- Library data lives in local Chrome extension storage. Uninstalling removes it. There is no cloud sync, dependency manager, GM API, CSS injector or automatic migration.
+
+## GitHub releases
+
+Use the commented header in [example.user.js](example.user.js). Publish the whole file to a public or private GitHub repository. Use a branch link such as `https://github.com/OWNER/REPO/blob/main/example.user.js` or its raw equivalent. Links pinned to a commit cannot track later branch changes.
+
+For private files, create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) for the repository owner, select only that repository, and grant **Contents** read access. Leave the key selector on **Public / no saved key** for public files.
+
+### Reusable keys
+
+1. Open **Settings** from the popup or library and create a vault with a unique passphrase of at least 12 characters. Keep the passphrase in a password manager.
+2. Enter a descriptive key name and paste your token into the password field. Click **Save key**. Never use a secret as a key name.
+3. Paste a GitHub file link into **+ Script**, select the saved key and click **Load URL**. Choose that same key for any other script it can access. Use **Edit** to change a script's selection. Selecting the public option unlinks just that script.
+4. **Replace** rotates a key for every linked script. **Delete** removes it locally and unlinks its scripts. Revoke old tokens on GitHub separately.
+5. Choose **Lock now** to stop future use until you unlock with the passphrase. Restarting Chrome or reloading the extension clears the unlock session. While locked, public checks and installed scripts continue to work. Unlock in Settings and click **Check updates** for private files.
+
+**Enter a new token** in the script editor saves a named key if unlocked. Otherwise it permits a one-time import only. If you forget your passphrase, **Remove all saved keys** resets the vault without deleting your scripts. Create a new vault and relink the scripts.
+
+**Migrating from a development build with plaintext tokens** — Open Settings to encrypt existing plaintext tokens or remove them before saving other edits. Identical tokens share one imported key. Older copies may remain in backups or browser storage history. Rotate previously unencrypted tokens on GitHub for extra protection.
+
+The vault stores encrypted tokens in local extension storage using AES-256-GCM with a random IV per write and PBKDF2-SHA-256 with 600,000 iterations and a random salt. The derived key is held in Chrome session storage while unlocked. Key names, script data and links remain visible. This protects saved tokens at rest but cannot secure a compromised browser or machine. Revoke compromised or unused tokens on GitHub. Never put a token in the script header or URL. Authenticated downloads use the GitHub Contents API. Use a simple branch name like main or encode slashes in the branch name as %2F.
+
+Increment @version with each release. Integers and dotted numbers such as 1.10.0 are supported. Update @released and @changelog too. Only @version is required for GitHub sources. The header must precede the code. The editor shows author, homepage, date, license and changelog when supplied.
+
+The popup checks eligible GitHub files on open by default. Disable **Check on open** for manual checks only. **Check updates** works in both views. No timer runs. A check downloads the file to read its header. **Review** loads the latest code again. **Install update** replaces the code, with an extra confirmation for customized copies. Group, URL rules and enabled state stay intact. Editing the local @version does not change the installed GitHub version used for comparison. Select **Ignore future GitHub updates** in Edit to skip a script until you clear that option. Local files and other HTTPS imports are one-time copies.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Nothing runs | Enable Allow User Scripts, the group and the script. Confirm Chrome grants site access and reload the target page. Browser settings pages are outside the supported URL rules. |
+| A script runs on the wrong page | Check group inheritance. Turning it off replaces the group's patterns with the script's list. A bare domain applies to all paths. |
+| A private file fails to load | Unlock the vault, verify the linked key, repository, branch and file path, and check token expiry and Contents permission. Use a file link, not a folder link. |
+| No update appears | Check for a higher numeric @version near the start of the file. Check that the script came from GitHub, tracks a branch and has updates enabled. |
+| An update would overwrite edits | Copy local changes somewhere safe before installing. There is no automatic merge or version history. |
+| Library appears empty | Check the Chrome profile and the folder loaded in Chrome. Avoid removing an existing copy until you have saved any scripts you need. |
+| A page changes without a full reload | Single-page navigation does not automatically trigger a new document injection. Reload the page to test. |
+
+## Development
+
+No build is needed. The extension includes Ace and its license. From this directory run `node --test dev/core.test.mjs dev/vault.test.mjs` for parser and vault tests with recent Node.js. For the browser test run `npm ci --prefix dev`, install Playwright's matching Chromium via `node dev/node_modules/playwright-core/cli.js install chromium`, then run `node dev/smoke.cjs`. The test uses a disposable browser profile and mocked network responses.

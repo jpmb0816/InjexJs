@@ -1,0 +1,12 @@
+﻿node_modules/
+dist/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.log
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

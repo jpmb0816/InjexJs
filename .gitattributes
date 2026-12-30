@@ -1,0 +1,7 @@
+﻿* text=auto
+*.png binary
+*.js text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.ps1 text eol=crlf
+*.iss text eol=crlf

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Settings · InjexJs</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<main class="settings">
+<header><div class="logo">&lt;/&gt;</div><h1>Settings</h1><span></span><button id="back">Library</button></header>
+<div class="line"><h2>GitHub keys</h2><span></span><button id="lock" hidden>Lock now</button></div>
+<p>Choose a saved key by name when adding or editing a GitHub script. Public files need no key.</p>
+<div id="error" role="alert"></div>
+<section id="gate" hidden>
+<form id="access">
+<strong id="heading"></strong>
+<p id="explain"></p>
+<label>Vault passphrase<input type="password" name="pass" required autocomplete="current-password"></label>
+<label id="repeat">Confirm passphrase<input type="password" name="again" autocomplete="new-password"></label>
+<button class="primary" id="enter"></button>
+</form>
+</section>
+<div id="manager" hidden>
+<section id="keys"></section>
+<section>
+<form id="addKey" autocomplete="off">
+<strong id="keyHeading">Add a GitHub key</strong>
+<label>Key name<input name="label" placeholder="Work projects" maxlength="80" required></label>
+<label>Personal access token<input type="password" name="token" autocomplete="off" required></label>
+<p>Grant read-only Contents access to the repositories you need. Replacing a key updates every linked script.</p>
+<div class="line"><button class="primary">Save key</button><button type="reset">Cancel</button></div>
+</form>
+</section>
+<p>Tokens are encrypted locally. Key names and script links are visible. Lock the vault before sharing this browser session.</p>
+</div>
+<footer><button id="reset" class="danger" hidden>Remove all saved keys</button></footer>
+</main><script type="module" src="settings.js"></script></body></html>
