@@ -35,7 +35,6 @@ Source: "..\extension\ace\*.js"; DestDir: "{app}\extension\ace"; Flags: ignoreve
 Source: "..\extension\ace\LICENSE"; DestDir: "{app}\extension\ace"; Flags: ignoreversion
 Source: "..\extension\icons\*.png"; DestDir: "{app}\extension\icons"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; DestName: "Guide.txt"; Flags: ignoreversion
-Source: "..\example.user.js"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\setup.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 #ifndef TestBuild

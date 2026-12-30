@@ -46,6 +46,17 @@ section{background:white;border:1px solid #dfe2ef;border-radius:14px;margin:14px
 dialog{width:min(480px,95vw);border:0;border-radius:16px;padding:22px;color:inherit;max-height:95vh}
 dialog::backdrop{background:#16193377}
 #scriptDialog{width:min(850px,96vw)}
+#repoDialog{width:min(680px,96vw)}
+#repoFiles{max-height:32vh;overflow:auto;margin:8px 0}
+#repoFiles label{padding:7px 10px;font-weight:400;overflow-wrap:anywhere}
+#repoFiles label+label{border-top:1px solid #eceef5}
+#repoPreview>label{margin:6px 0}
+#repoStatus{overflow-wrap:anywhere;color:#6741bd}
+.repository{flex-wrap:wrap}
+.repository .grow{min-width:150px;overflow-wrap:anywhere}
+#repoForm label>*{max-width:100%}
+#repoForm .grid>*{min-width:0}
+@media(max-width:600px){#repoForm .grid{grid-template-columns:1fr}}
 form,label{display:grid;gap:5px;font-weight:600}
 form{gap:11px}
 input,textarea,select{font-weight:400}

@@ -2,11 +2,11 @@ import vm from 'node:vm'
 import {rules,accepts,registrations,withHistory,restore} from '../extension/core.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {template} from '../extension/core.js'
 import {download,metadata,patterns,sourceURL,github,newer} from '../extension/core.js'
 
 test('comment header only, repeated matches',() => {
-  const code = readFileSync(new URL('../example.user.js',import.meta.url),'utf8')
+  const code = template.replace(/@author +/,'@author Your name')
   const m = metadata(code.replace('// @match','// @match https://shop.example.com/*\n// @match') + '\n// @version 100')
   assert.equal(m.version,'1.0.0')
   assert.equal(m.author,'Your name')

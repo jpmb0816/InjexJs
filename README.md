@@ -2,7 +2,7 @@
 
 **Version 1.0.0** · Released December 30, 2026 · Chrome 120+
 
-InjexJs runs your JavaScript on websites you choose. Group scripts by site, edit them locally and review GitHub updates before installing. The extension runs without a remote service or a scheduled updater.
+InjexJs runs your JavaScript on websites you choose. Group scripts by site, edit them locally, review individual updates or update an imported GitHub repository in one click. The extension runs without a remote service or a scheduled updater.
 
 [Download v1.0.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.0.0) · [Release history](CHANGELOG.md) · [Developer guide](DEVELOPMENT.md)
 
@@ -33,13 +33,13 @@ To rebuild from the project root, install Inno Setup 6 and run the following Pow
 1. If using the ZIP, extract it into a permanent folder.
 2. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the **extension** folder (the folder containing manifest.json).
 3. In the extension's **Details**, enable **Allow User Scripts** if shown. Keep Developer mode enabled on older Chrome versions.
-4. Open the extension, create a group for `example.com`, then choose **+ Script → Open file** and select **example.user.js**. Check **Run on matching pages**, save and load https://example.com/. A check mark should appear in the tab title.
+4. Open the extension and follow the steps below to try it on example.com.
 
 ## Run and edit your first script
 
 1. Open **Library → + Group**. Name the group **Examples**, enter `example.com` as its URL pattern and click **Save group**.
-2. Click **+ Script** beside Examples. Select **Open file** and choose **example.user.js** from the extracted ZIP or the Windows installation directory, one level above the extension folder.
-3. Review the code, leave **Use group URL patterns** checked, enable **Run on matching pages** and click **Save script**. Visit [example.com](https://example.com/) in a new tab. A check mark should appear in its title.
+2. Click **+ Script** beside Examples. Name the script, keep the generated header and replace the sample console message with `document.title = "OK " + document.title`.
+3. Review the code, leave **Use group URL patterns** checked, enable **Run on matching pages** and click **Save script**. Visit [example.com](https://example.com/) in a new tab. Its title should start with OK.
 4. Choose **Edit** beside the script. Keep the commented header and replace the last line with the following JavaScript.
 
 ```js
@@ -60,6 +60,14 @@ Open **Library → Injection order**. Move groups and scripts with the arrows. *
 - For example, let **Core** inherit the group's `example.com` rule, give **Cart** the pattern `https://example.com/cart/*` and give **Tools** the pattern `tools.example.net`. Put Core above Cart. On `https://example.com/cart/1`, Core starts first and Cart starts second. Only Tools runs on `https://tools.example.net/`.
 - A script starts once even if two of its patterns match. The sequence controls start order. If a dependency loads asynchronously, later scripts must wait for its own readiness signal.
 
+## Local script data
+
+Add `// @storage local` inside a userscript header to enable `injector.storage`. The promise-based methods are `get(key)`, `getAll()`, `getAll(keys)`, `set(key, value)`, `setMany(records)` and `remove(key)`. Store JSON values. Use `onChange(key => ...)` or `onChanges(keys => ...)` to follow writes from other tabs.
+
+Records stay in this Chrome profile under the installed script ID and website origin. Updating the same library entry preserves data. Deleting and reimporting a script creates a different ID. Code backups exclude script data. Uninstalling InjexJs deletes extension storage. The unlimitedStorage permission allows large ticket histories beyond Chrome's normal local storage quota.
+
+Scripts run in the page. The matching site can observe and interact with storage messages. Only enable this feature on trusted sites and keep passwords, tokens and other secrets out of script records.
+
 ## Back up and restore code
 
 1. In **Library**, select **Versions** beside a script. The number counts saved backups. **View** shows source and **Download** saves an individual JavaScript file.
@@ -78,9 +86,19 @@ Backups use local Chrome storage. If space runs low, download and delete older c
 - The offline Ace editor supports highlighting, indentation and basic suggestions with Ctrl+Space. Changing existing code marks it **Customized**. Editing only descriptions or targets leaves this badge unchanged. Name and description fields are local labels initialized from the header.
 - Library data lives in local Chrome extension storage. Uninstalling removes it. There is no cloud sync, dependency manager, GM API, CSS injector or automatic migration.
 
+## GitHub repository imports
+
+1. In **Library**, choose **Import repository**. Enter `owner/repository` or the repository's GitHub URL. Leave the branch blank to use the default branch. For private repositories, choose an unlocked key with Contents read access.
+2. Select a group or enter URL patterns for a new one. **Scan repository** lists all regular `.js` files recursively, including `.user.js`. Deselect build tools, libraries or other files you don't want to run.
+3. Click **Import selected**. New scripts start paused unless you check **Run new scripts**. They inherit the group's URL patterns. Selected dependencies identified by `@depends` and `@id` load before their dependents among new files. Check **Injection order** when combining them with existing entries.
+4. Use **Check** beside one script to review its update. **Check & update** beside the repository installs eligible updates immediately across groups on this PC, including paused scripts. It backs up customized code before replacement. Use **Ignore future GitHub updates** to exclude an entry. Reload matching tabs to run the new code.
+5. **Add files** rescans the branch for additions. Removed or renamed files stay installed. Failed checks leave that script unchanged. Use **Versions** to restore an earlier copy.
+
+Keep **Link matching local @id entries** selected to preserve the code, IDs and stored data of matching local scripts in the destination group. The bulk updater skips upstream releases that drop `@storage local`. Review those manually.
+
 ## GitHub releases
 
-Use the commented header in [example.user.js](example.user.js). Publish the whole file to a public or private GitHub repository. Use a branch link such as `https://github.com/OWNER/REPO/blob/main/example.user.js` or its raw equivalent. Links pinned to a commit cannot track later branch changes.
+Use the commented header generated by **+ Script**. Publish the whole file to a public or private GitHub repository. Use a branch link such as `https://github.com/OWNER/REPO/blob/main/example.user.js` or its raw equivalent. Links pinned to a commit cannot track later branch changes.
 
 For private files, create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) for the repository owner, select only that repository, and grant **Contents** read access. Leave the key selector on **Public / no saved key** for public files.
 
@@ -98,7 +116,7 @@ For private files, create a [fine-grained personal access token](https://github.
 
 The vault stores encrypted tokens in local extension storage using AES-256-GCM with a random IV per write and PBKDF2-SHA-256 with 600,000 iterations and a random salt. The derived key is held in Chrome session storage while unlocked. Key names, script data and links remain visible. This protects saved tokens at rest but cannot secure a compromised browser or machine. Revoke compromised or unused tokens on GitHub. Never put a token in the script header or URL. Authenticated downloads use the GitHub Contents API. Use a simple branch name like main or encode slashes in the branch name as %2F.
 
-Increment @version with each release. Integers and dotted numbers such as 1.10.0 are supported. Update @released and @changelog too. Only @version is required for GitHub sources. The header must precede the code. The editor shows author, homepage, date, license and changelog when supplied.
+Increment @version with each release. Integers and dotted numbers such as 1.10.0 are supported. Update @released and @changelog too. Single GitHub file imports require a numeric @version. Repository imports track content changes for files without numeric versions. Once a numeric version is installed, only higher versions qualify. The header must precede the code. The editor shows author, homepage, date, license and changelog when supplied.
 
 The popup checks eligible GitHub files on open by default. Disable **Check on open** for manual checks only. **Check updates** works in both views. No timer runs. The progress bar tracks completed checks. **Cancel check** stops outstanding requests and keeps completed results. You can also cancel a pending import or update review. A check downloads the file to read its header. **Review** loads the latest code again. **Install update** replaces the code, after backing up the previous version, with an extra confirmation for customized copies. Group, URL rules and enabled state stay intact. Editing the local @version does not change the installed GitHub version used for comparison. Select **Ignore future GitHub updates** in Edit to skip a script until you clear that option. Local files and other HTTPS imports are one-time copies.
 

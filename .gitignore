@@ -10,3 +10,10 @@ dist/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Local script collections, standalone userscripts and private integration tests
+/*-my-scripts/
+/scripts/
+*.user.js
+/dev/private-*/
+/dev/private-*

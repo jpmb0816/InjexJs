@@ -13,7 +13,7 @@ git switch -c my-change
 ```
 
 1. Open the project folder in your editor. In Chrome 120 or later, open `chrome://extensions`, turn on **Developer mode**, select **Load unpacked** and choose the cloned **extension** folder.
-2. In Details, enable **Allow User Scripts** if available. Pin InjexJs, open **Library** and try the [example script](example.user.js) on example.com.
+2. In Details, enable **Allow User Scripts** if available. Pin InjexJs, open **Library** and follow the first-script walkthrough in [README.md](README.md).
 3. Edit the source files below. For a first change, adjust the new-script template in `extension/core.js`. Save, click **Reload** on the extension card and reopen the library. Click **+ Script** to inspect the new template. Existing saved scripts keep their own code.
 4. Reload matching website tabs after changes to injected code. Reloading the extension also locks the vault. Keep the same checkout path to retain local extension data.
 

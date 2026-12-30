@@ -1,6 +1,7 @@
 import {session,storeKey,tokenFor} from './vault.js'
 import {orderDialog,versionsDialog} from './manage.js'
-import {withHistory,read,template, patterns, sourceURL, github, metadata, download, newer} from './core.js'
+import {withHistory,read,template, patterns, sourceURL, github, metadata, download} from './core.js'
+import {fetchScript,available} from './repositories.js'
 
 const byId = id => document.getElementById(id)
 const groupForm = byId('groupForm')
@@ -64,7 +65,8 @@ export function setup(db,save) {
     })
   }
 
-  function script(old,selected,incoming) {
+  function script(old,selected,update) {
+    const incoming = update?.code
     if (!db.groups.length) return group()
     scriptForm.reset()
     f.group.replaceChildren(...db.groups.map(i => new Option(i.name,i.id)))
@@ -190,7 +192,7 @@ export function setup(db,save) {
       event.target.value = ''
     }
     scriptForm.querySelector('.primary').textContent = incoming ? 'Install update' : 'Save script'
-    const heading = incoming ? 'Review update · ' + old.version + ' → ' + metadata(incoming).version :
+    const heading = incoming ? 'Review update · ' + (old.version || 'Installed') + ' → ' + (metadata(incoming).version || 'Latest') :
       old ? 'Edit script' : 'New script'
     show(scriptForm,heading,old && !incoming && (async () => {
       if (confirm('Delete ' + old.name + ' and all ' + (old.history?.length || 0) + ' backups?')) await save({...db,scripts:db.scripts.filter(i => i !== old)}).catch(e => alert(e.message))
@@ -213,9 +215,10 @@ export function setup(db,save) {
         }
       }
       const item = {
+        ...(old?.repo ? {repo:old.repo,sourceHash:update?.sourceHash ?? old.sourceHash} : {}),
         id:old?.id || crypto.randomUUID(),name:required(f.title.value),description:f.about.value.trim(),
         group:f.group.value,inherit,matches,url,keyId,code,enabled:f.enabled.checked,ignore:f.ignore.checked,
-        version:github(url) ? installed : metadata(code).version || '',
+        version:github(url) ? installed || '' : metadata(code).version || '',
         custom:!!(old?.custom && !incoming) || (!!old || imported) && code !== baseline
       }
       if (incoming && old.custom && !confirm('Back up your customized code and install this update? You can restore your edits from Versions.')) return
@@ -241,11 +244,11 @@ export function setup(db,save) {
       progress.showModal()
       try {
         if (old.token) throw Error('Encrypt legacy keys in Settings.')
-        const code = await download(old.url,await tokenFor(db.vault,old.keyId),controller.signal)
+        const next = await fetchScript(old,await tokenFor(db.vault,old.keyId),controller.signal)
         if (controller.signal.aborted) return
         progress.close()
-        if (!newer(metadata(code).version,old.version)) throw Error('No newer version available.')
-        if (!document.querySelector('dialog[open]')) script(old,null,code)
+        if (!available(old,next)) throw Error('No newer version available.')
+        if (!document.querySelector('dialog[open]')) script(old,null,next)
       } catch(e) { if (!controller.signal.aborted) alert(e.message) }
       finally { progress.close() }
     }

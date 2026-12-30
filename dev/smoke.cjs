@@ -13,6 +13,14 @@ async function run() {
     const base = new URL(worker.url()).origin.replace('null','chrome-extension://'+new URL(worker.url()).host)
     const page = await context.newPage()
     page.setDefaultTimeout(8000)
+    async function waitTitle(expected) {
+      const title = page.locator('#scriptForm [name=title]')
+      const deadline = Date.now()+8000
+      while (await title.inputValue() !== expected) {
+        if (Date.now() > deadline) throw Error('Expected imported title ' + expected)
+        await page.waitForTimeout(50)
+      }
+    }
     page.on('crash',() => console.error('Page crashed'))
     page.on('pageerror',e => console.error(e))
     page.on('console',m => { if(m.type()==='error') console.error(m.text()) })
@@ -36,7 +44,7 @@ async function run() {
     }))
     await page.fill('[name=url]','https://github.com/example/demo/blob/main/demo.js')
     await page.click('#load')
-    await page.waitForFunction(() => document.querySelector('#scriptForm [name=title]').value==='Demo')
+    await waitTitle('Demo')
     await page.check('[name=enabled]')
     await page.click('#scriptForm .primary')
     await page.waitForSelector('text=Demo')
@@ -81,7 +89,7 @@ async function run() {
     await page.waitForSelector('text=No GitHub scripts to check')
     await page.click('.group button:has-text("Script")')
     await page.setInputFiles('#file',{name:'local.js',mimeType:'text/javascript',buffer:Buffer.from('console.log(123)')})
-    await page.waitForFunction(() => document.querySelector('#scriptForm [name=title]').value==='local.js')
+    await waitTitle('local.js')
     await page.click('#scriptForm .primary')
     await page.waitForSelector('text=local.js')
     await page.click('.group button:has-text("Script")')
@@ -99,7 +107,7 @@ async function run() {
     await page.fill('[name=url]','https://github.com/example/private/blob/main/helper.js')
     await page.selectOption('[name=keyId]',{label:'Work'})
     await page.click('#load')
-    await page.waitForFunction(() => document.querySelector('#scriptForm [name=title]').value==='Private')
+    await waitTitle('Private')
     await page.click('#scriptForm .primary')
     const privateRow = page.locator('.row').filter({hasText:'Private'})
     await privateRow.waitFor()

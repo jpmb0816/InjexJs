@@ -20,6 +20,9 @@ export function metadata(code) {
     const key = field[1].toLowerCase()
     const value = field[2].trim()
     if (key === 'match') data.matches.push(value)
+    else if (key === 'storage') data.storage = value
+    else if (key === 'depends') (data.depends ??= []).push(...value.split(/[,\s]+/).filter(Boolean))
+    else if (key === 'id') data.id = value
     else if (['version','name','description','author','creator','released','date','homepageurl','license','changelog'].includes(key)) data[key] = value
   }
   return data
@@ -156,6 +159,44 @@ export function ordered(db) {
     .map(script => ({script,group,matches:targets(group,script)})))
 }
 
+// Serialized with each opted-in script. MAIN world data is visible to the matched site.
+function localInjector(id) {
+  const pending = new Map(), listeners = new Set(), batches = new Set()
+  window.addEventListener('message', e => {
+    const m = e.data
+    if (e.source !== window || e.origin !== location.origin || m?.injexReply !== id) return
+    if (Array.isArray(m.changed)) {
+      for (const fn of batches) fn(m.changed)
+      for (const key of m.changed) for (const fn of listeners) fn(key)
+    } else pending.get(m.request)?.(m)
+  })
+  function call(op, key, value) {
+    return new Promise((resolve,reject) => {
+      const request = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
+      const timer = setTimeout(() => {
+        pending.delete(request)
+        reject(Error('InjexJs storage timed out. Reload the tab.'))
+      },30000)
+      pending.set(request, m => {
+        clearTimeout(timer)
+        pending.delete(request)
+        if (m.error) reject(Error(m.error))
+        else resolve(m.result)
+      })
+      window.postMessage({injexStorage:id,request,op,key,value}, location.origin)
+    })
+  }
+  return {storage:{
+    get:key => call('get',key),
+    getAll:keys => call('getAll',keys),
+    set:(key,value) => call('set',key,value),
+    setMany:values => call('setMany',null,values),
+    remove:key => call('remove',key),
+    onChange(fn) { listeners.add(fn); return () => listeners.delete(fn) },
+    onChanges(fn) { batches.add(fn); return () => batches.delete(fn) }
+  }}
+}
+
 export function registrations(db) {
   const entries = ordered(db)
   if (!entries.length) return []
@@ -163,14 +204,16 @@ export function registrations(db) {
   const matches = [...new Set(entries.flatMap(entry => entry.matches))]
   const js = entries.map(({script,matches}) => ({
     code:'if ((' + accepts.toString() + ')(' + JSON.stringify(rules(matches)) +
-      ',window.location)) {\n(function(){\n' + script.code + '\n}).call(window);\n}'
+      ',window.location)) {\n' + (metadata(script.code).storage === 'local'
+        ? '(function(injector){\n' + script.code + '\n}).call(window,(' + localInjector + ')(' + JSON.stringify(script.id) + '));'
+        : '(function(){\n' + script.code + '\n}).call(window);') + '\n}'
   }))
   return [{id:'injex-ordered',matches,js,runAt:'document_idle',world:'MAIN'}]
 }
 
 export function snapshot(script,label) {
   return {id:crypto.randomUUID(),savedAt:Date.now(),label,
-    code:script.code,version:script.version,custom:!!script.custom}
+    code:script.code,version:script.version,custom:!!script.custom,sourceHash:script.sourceHash}
 }
 
 export function withHistory(old,item,reason) {
@@ -181,8 +224,8 @@ export function withHistory(old,item,reason) {
 }
 
 export function restore(script,backup) {
-  const {code,version,custom} = backup
-  return withHistory(script,{...script,code,version,custom},'Before restore')
+  const {code,version,custom,sourceHash} = backup
+  return withHistory(script,{...script,code,version,custom,sourceHash},'Before restore')
 }
 
 export async function read() {

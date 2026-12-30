@@ -1,4 +1,5 @@
 import {read, registrations} from './core.js'
+import {scriptData,invalidateGrants} from './script-data.js'
 
 async function sync(db) {
   let existing
@@ -31,6 +32,7 @@ async function handle(next) {
     if (!unchanged) await sync(next)
     await chrome.storage.local.setAccessLevel?.({accessLevel:'TRUSTED_CONTEXTS'})
     await chrome.storage.local.set({library:next})
+    invalidateGrants()
   } catch (error) {
     await sync(current).catch(() => {})
     throw error
@@ -38,16 +40,22 @@ async function handle(next) {
 }
 
 let queue = Promise.resolve()
-function enqueue(next) {
-  const job = queue.then(() => handle(next))
+function enqueue(task) {
+  const job = queue.then(task)
   queue = job.catch(() => {})
   return job
 }
 
-chrome.runtime.onInstalled.addListener(() => enqueue())
-chrome.runtime.onStartup.addListener(() => enqueue())
-chrome.runtime.onMessage.addListener(({library}, sender, reply) => {
+chrome.runtime.onInstalled.addListener(() => enqueue(() => handle()))
+chrome.runtime.onStartup.addListener(() => enqueue(() => handle()))
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (sender.id !== chrome.runtime.id) return
-  enqueue(library).then(() => reply({ok:true}), error => reply({error:error.message}))
+  if (message.type === 'script-data') {
+    const job = enqueue(() => scriptData(message,sender))
+    job.then(result => reply({result}), error => reply({error:error.message}))
+    return true
+  }
+  if (!sender.url?.startsWith(chrome.runtime.getURL(''))) return
+  enqueue(() => handle(message.library)).then(() => reply({ok:true}), error => reply({error:error.message}))
   return true
 })

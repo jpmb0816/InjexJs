@@ -4,6 +4,28 @@
 <body>
 <main></main>
 <dialog id="manage"></dialog>
+<dialog id="repoDialog">
+<form id="repoForm">
+<h2>Import GitHub repository</h2>
+<div class="grid">
+<label>Repository<input name="source" required placeholder="owner/repository or GitHub URL"></label>
+<label>Branch<input name="branch" placeholder="Default branch"></label>
+<label>GitHub key<select name="key"></select></label>
+<label>Destination group<select name="group"></select></label>
+</div>
+<small>For private repositories, save and unlock a key in Settings first.</small>
+<label id="repoSites">New group URL patterns<textarea name="sites" rows="2" placeholder="https://example.com/*"></textarea></label>
+<div id="repoPreview" hidden>
+<div class="line"><label class="line"><input type="checkbox" name="all">Select all</label><span></span><small id="repoCount"></small></div>
+<section id="repoFiles"></section>
+<label class="line"><input type="checkbox" name="link" checked>Link matching local @id entries and keep their installed code</label>
+<label class="line"><input type="checkbox" name="runNew">Run new scripts on the group's URLs</label>
+<small>Check &amp; update installs newer copies of imported files and backs up the previous code. Only import repositories you trust.</small>
+</div>
+<div id="repoStatus" role="status"></div>
+<footer><button type="button" id="repoScan">Scan repository</button><span></span><button type="button" id="repoCancel">Cancel</button><button class="primary" disabled>Import selected</button></footer>
+</form>
+</dialog>
 <dialog id="reviewProgress"><h2>Loading update…</h2><progress></progress><button>Cancel</button></dialog>
 <dialog id="groupDialog">
 <form id="groupForm">

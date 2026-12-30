@@ -8,6 +8,11 @@
   "action": {"default_popup":"popup.html"},
   "options_page": "library.html",
   "background": {"service_worker":"worker.js","type":"module"},
-  "permissions": ["storage","userScripts"],
+  "permissions": ["storage","unlimitedStorage","userScripts"],
+  "content_scripts": [{
+    "matches": ["http://*/*","https://*/*"],
+    "js": ["storage-relay.js"],
+    "run_at": "document_start"
+  }],
   "host_permissions": ["http://*/*","https://*/*"]
 }
