@@ -2,8 +2,11 @@
 
 ## [v1.0.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.0.0) · December 30, 2026
 
-First release of InjexJs for Chrome 120 and later.
+This replacement v1.0.0 supersedes the original download. Install the new files and reload InjexJs in Chrome, even if the existing copy already says 1.0.0.
 
+- Back up code automatically before edits, GitHub updates and restores. Confirm before overwriting customized code. Name, inspect, download, restore and delete local versions.
+- Arrange groups and scripts, identify shared patterns and preview the enabled injection sequence for a URL. Custom URLs work independently of group URLs.
+- Track progress and cancel pending checks, imports or update previews.
 - Organize JavaScript into groups with descriptions and switches. Inherit group URL patterns or choose different targets per script.
 - Write scripts in the bundled Ace editor with syntax highlighting, indentation and autocomplete. Import local files, direct HTTPS links and GitHub files.
 - Check GitHub versions on popup open or manually. Review updates before installation, flag customized copies and ignore updates per script.

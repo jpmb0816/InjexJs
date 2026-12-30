@@ -23,6 +23,7 @@ git switch -c my-change
 | --- | --- |
 | manifest.json | Extension version, permissions, minimum Chrome version and entry points |
 | popup.html, library.html, app.js | Popup, library, switches and update checks |
+| manage.js | Injection order preview, reordering and backup management |
 | dialogs.js | Group and script forms, import, Ace editor, update review |
 | core.js | UserScript headers, version comparison, URL rules, downloads and registration definitions |
 | worker.js | Serialized writes, revision checks and Chrome user script registration |
@@ -30,7 +31,7 @@ git switch -c my-change
 | style.css, icons/ | Presentation and extension artwork |
 | ace/ | Vendored editor and license |
 
-The UI reads the local library and sends edits to the worker. The worker rejects stale revisions and reconciles enabled registrations with the Chrome userScripts API. If a save fails, it attempts to restore the previous registrations. Each enabled script runs inside a function in the page's MAIN world. Keep tokens and extension data out of script code. Changes to the vault authentication prefix or key derivation need a migration that can read existing records.
+The UI reads the local library and sends edits to the worker. The worker rejects stale revisions and reconciles enabled registrations with the Chrome userScripts API. If a save fails, it attempts to restore the previous registrations. Enabled scripts form a single ordered registration with a union of target patterns. Each source checks its own effective URL rules in the page's MAIN world before running. Never embed credentials in script source. The library uses the same rule compiler for the sequence preview. Version snapshots contain code, version, customization state, label, ID and time. They are stored together with the library. Keep tokens and extension data out of script code. Changes to the vault authentication prefix or key derivation need a migration that can read existing records.
 
 ## Debug
 
@@ -50,7 +51,7 @@ node dev/node_modules/playwright-core/cli.js install chromium
 node dev/smoke.cjs
 ```
 
-The browser test uses the pinned Playwright Chromium, a disposable profile, fake tokens and mocked GitHub and website responses. It checks import, injection, URL overrides, customization, review, ignored updates, lock and unlock, key replacement and unlinking. It does not exercise a live private repository. To test one manually, use a dedicated example file and a limited read-only token. Change the remote header version and confirm the local copy changes only after approval.
+The browser test uses the pinned Playwright Chromium, a disposable profile, fake tokens and mocked GitHub and website responses. It checks import, injection, URL overrides, customization, review, ignored updates, lock and unlock, key replacement, unlinking, version restore, cancellation, overlapping rules and execution order. It does not exercise a live private repository. To test one manually, use a dedicated example file and a limited read-only token. Change the remote header version and confirm the local copy changes only after approval.
 
 The Ace version is pinned in dev/package-lock.json. After upgrading it, copy ace.js, mode-javascript.js, ext-language_tools.js and theme-tomorrow_night.js from dev/node_modules/ace-builds/src-min-noconflict into extension/ace, refresh the license and rerun the tests.
 

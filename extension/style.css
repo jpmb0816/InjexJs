@@ -40,7 +40,7 @@ section{background:white;border:1px solid #dfe2ef;border-radius:14px;margin:14px
 .switch:checked:before{transform:translateX(12px)}
 .tag{display:inline-block;margin:3px 4px 0 0;padding:2px 6px;font-size:11px;background:#f0f2f7;color:#525972;border-radius:5px}
 .custom{background:#fff0cb;color:#835500}
-.update{color:#006047;background:#d5f7e9}
+.shared,.update{color:#006047;background:#d5f7e9}
 .empty{text-align:center;padding:36px 15px}
 .empty p{margin:6px 0 16px}
 dialog{width:min(480px,95vw);border:0;border-radius:16px;padding:22px;color:inherit;max-height:95vh}
@@ -58,4 +58,18 @@ footer{margin-top:5px}
 .toolbar{flex-wrap:wrap}
 .popup .toolbar #status{width:100%}
 input[type=checkbox]{cursor:pointer}
+#manage{width:min(730px,96vw)}
+#manage h2{margin-bottom:8px}
+#manage label{margin:12px 0}
+#manage .row{padding:12px;flex-wrap:wrap}
+#manage .row .grow{min-width:160px}
+#manage pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1d2130;color:#e5eaff;padding:14px;max-height:260px;overflow:auto;border-radius:8px}
+#manage footer{position:sticky;bottom:0;background:white;padding:10px 0}
+.notice{padding:10px 12px;border-radius:8px;background:#fff0cb;color:#724905;font-weight:500}
+progress{width:100%;height:8px;accent-color:#5944d7;margin:8px 0}
+#manage .position{font-size:13px;color:#5944d7;font-weight:700}
+#manage button:disabled{cursor:default;opacity:.35}
+#manage .danger{color:#a3333c}
+#manage .plan{background:#eeebff;border-radius:8px;padding:10px;margin:10px 0;overflow-wrap:anywhere}
+@media(max-width:740px){header,.row{flex-wrap:wrap}.row .grow{min-width:125px}}
 :focus-visible{outline:2px solid #8976f5}

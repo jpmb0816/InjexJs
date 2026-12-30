@@ -1,5 +1,6 @@
 import {session,storeKey,tokenFor} from './vault.js'
-import {read,template, patterns, sourceURL, github, metadata, download, newer} from './core.js'
+import {orderDialog,versionsDialog} from './manage.js'
+import {withHistory,read,template, patterns, sourceURL, github, metadata, download, newer} from './core.js'
 
 const byId = id => document.getElementById(id)
 const groupForm = byId('groupForm')
@@ -26,7 +27,13 @@ function show(form,title,remove,submit) {
   form.querySelector('.cancel').onclick = () => dialog.close()
   form.onsubmit = async event => {
     event.preventDefault()
+    const button = form.querySelector('.primary')
+    if (button.disabled) return
+    const text = button.textContent
+    button.disabled = true
+    button.textContent = 'Saving…'
     try { await submit() } catch(e) { alert(e.message) }
+    finally { button.disabled = false; button.textContent = text }
   }
   dialog.showModal()
   dialog.scrollTop = 0
@@ -106,7 +113,15 @@ export function setup(db,save) {
       hint()
     }
     f.url.oninput = refreshAuth
-    byId('scriptDialog').onclose = () => { f.token.value = ''; window.onfocus = null }
+    const controller = new AbortController()
+    byId('scriptDialog').onclose = () => {
+      controller.abort()
+      f.token.value = ''
+      window.onfocus = null
+    }
+    byId('warning').hidden = !(incoming && old.custom)
+    byId('warning').textContent = 'This script has local edits. Installing will save a backup in Versions before replacing the active code.'
+    byId('loading').hidden = true
     let baseline = incoming ?? old?.code ?? template
     let imported = false
     const previous = metadata(old?.code || '')
@@ -142,10 +157,11 @@ export function setup(db,save) {
       const submit = scriptForm.querySelector('.primary')
       load.disabled = submit.disabled = byId('local').disabled = true
       load.textContent = 'Loading…'
+      byId('loading').hidden = false
       try {
         const token = !github(link) ? '' : f.keyId.value === 'new' ?
           required(f.token.value) : await tokenFor(db.vault,f.keyId.value)
-        const value = file ? await file.text() : await download(link,token)
+        const value = file ? await file.text() : await download(link,token,controller.signal)
         if (!dialog.open || currentImport !== scriptForm.importSession ||
             (editor.getValue() !== baseline && !confirm('Replace the editor contents?'))) return
         if (!github(link)) {
@@ -156,9 +172,10 @@ export function setup(db,save) {
         url = link
         imported = true
         populate(value,file?.name || new URL(link).pathname.split('/').pop())
-      } catch(e) { alert(e.message) }
+      } catch(e) { if (!controller.signal.aborted) alert(e.message) }
       finally {
         if (currentImport === scriptForm.importSession) {
+          byId('loading').hidden = true
           load.disabled = submit.disabled = byId('local').disabled = false
           load.textContent = 'Load URL'
         }
@@ -176,7 +193,7 @@ export function setup(db,save) {
     const heading = incoming ? 'Review update · ' + old.version + ' → ' + metadata(incoming).version :
       old ? 'Edit script' : 'New script'
     show(scriptForm,heading,old && !incoming && (async () => {
-      if (confirm('Delete ' + old.name + '?')) await save({...db,scripts:db.scripts.filter(i => i !== old)}).catch(e => alert(e.message))
+      if (confirm('Delete ' + old.name + ' and all ' + (old.history?.length || 0) + ' backups?')) await save({...db,scripts:db.scripts.filter(i => i !== old)}).catch(e => alert(e.message))
     }),async () => {
       if (f.url.value) throw Error('Click Load URL first, or clear the URL field.')
       const code = editor.getValue()
@@ -201,25 +218,36 @@ export function setup(db,save) {
         version:github(url) ? installed : metadata(code).version || '',
         custom:!!(old?.custom && !incoming) || (!!old || imported) && code !== baseline
       }
-      if (incoming && old.custom && !confirm('Replace your customized code with this update? Your previous edits will be lost.')) return
-      return save({...next,scripts:replace(next.scripts,item)})
+      if (incoming && old.custom && !confirm('Back up your customized code and install this update? You can restore your edits from Versions.')) return
+      const saved = withHistory(old,item,incoming ? 'Before GitHub update' : 'Before edit')
+      return save({...next,scripts:replace(next.scripts,saved)})
     })
     editor.resize()
   }
 
   return {async open(action) {
     const [type,id] = action.split('/')
+    if (type === 'order') return orderDialog(db,save)
+    if (type === 'versions') return versionsDialog(db,id,save)
     if (type === 'group') group(groupById(id))
     if (type === 'script') script(null,groupById(id))
     const old = scriptById(id)
     if (type === 'edit' && old) script(old)
     if (type === 'update' && old && github(old.url) && !old.ignore) {
+      const progress = byId('reviewProgress')
+      const controller = new AbortController()
+      progress.querySelector('button').onclick = () => controller.abort()
+      progress.oncancel = () => controller.abort()
+      progress.showModal()
       try {
         if (old.token) throw Error('Encrypt legacy keys in Settings.')
-        const code = await download(old.url,await tokenFor(db.vault,old.keyId))
+        const code = await download(old.url,await tokenFor(db.vault,old.keyId),controller.signal)
+        if (controller.signal.aborted) return
+        progress.close()
         if (!newer(metadata(code).version,old.version)) throw Error('No newer version available.')
         if (!document.querySelector('dialog[open]')) script(old,null,code)
-      } catch(e) { alert(e.message) }
+      } catch(e) { if (!controller.signal.aborted) alert(e.message) }
+      finally { progress.close() }
     }
   }}
 }

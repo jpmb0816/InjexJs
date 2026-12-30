@@ -10,7 +10,7 @@ async function sync(db) {
   const add = desired.filter(s => !old.has(s.id))
   const change = desired.filter(s => {
     const previous = old.get(s.id)
-    return previous && (previous.js[0].code !== s.js[0].code ||
+    return previous && (previous.js.length !== s.js.length || previous.js.some((part,i) => part.code !== s.js[i].code) ||
       previous.matches.join('\n') !== s.matches.join('\n') ||
       previous.world !== s.world || previous.runAt !== s.runAt)
   })

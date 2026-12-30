@@ -61,10 +61,13 @@ const checkButton = button('Check updates',check)
 const status = el('div')
 status.id = 'status'
 toolbar.append(checkButton,auto,el('span'),status)
+if (!popup && db.groups.length) toolbar.append(button('Injection order',() => open('order')))
+const progress = el('progress')
+progress.hidden = true
 const error = el('div')
 error.id = 'error'
 const list = el('div')
-main.append(header,toolbar,error,list)
+main.append(header,toolbar,progress,error,list)
 function render() {
   list.replaceChildren()
   if (!db.groups.length) {
@@ -95,6 +98,7 @@ function render() {
       item.append(toggle(s,'enabled','Enable ' + s.name,'switch'),details)
       if (updates.has(s.id)) item.append(button('Review ' + updates.get(s.id),() => open('update/' + s.id),'update'))
       item.append(button('Edit',() => open('edit/' + s.id)))
+      if (!popup) item.append(button('Versions (' + (s.history?.length || 0) + ')',() => open('versions/' + s.id)))
       card.append(item)
     }
     list.append(card)
@@ -104,17 +108,35 @@ async function check() {
   const eligible = db.scripts.filter(s => github(s.url) && !s.ignore)
   updates.clear()
   failures.clear()
-  checkButton.disabled = true
-  status.textContent = 'Checking GitHub…'
-  await Promise.all(eligible.map(async s => {
-    try {
-      if (s.token) throw Error('Encrypt legacy keys in Settings.')
-      const next = metadata(await download(s.url,await tokenFor(db.vault,s.keyId))).version
-      if (newer(next,s.version)) updates.set(s.id,next)
-    } catch(e) { failures.set(s.id,e.message) }
-  }))
-  status.textContent = eligible.length ? updates.size + ' updates · ' + failures.size + ' failed' : 'No GitHub scripts to check'
-  checkButton.disabled = false
+  const controller = new AbortController()
+  const signal = controller.signal
+  checkButton.textContent = 'Cancel check'
+  checkButton.onclick = () => controller.abort()
+  progress.max = eligible.length || 1
+  progress.value = 0
+  progress.hidden = false
+  status.textContent = 'Checking 0 of ' + eligible.length
+  render()
+  let cursor = 0
+  async function run() {
+    while (!signal.aborted && cursor < eligible.length) {
+      const s = eligible[cursor++]
+      try {
+        if (s.token) throw Error('Encrypt legacy keys in Settings.')
+        const next = metadata(await download(s.url,await tokenFor(db.vault,s.keyId),signal)).version
+        if (!signal.aborted && newer(next,s.version)) updates.set(s.id,next)
+      } catch(e) {
+        if (!signal.aborted) failures.set(s.id,e.message)
+      }
+      if (!signal.aborted) status.textContent = 'Checked ' + (++progress.value) + ' of ' + eligible.length
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(4,eligible.length)},run))
+  progress.hidden = true
+  status.textContent = signal.aborted ? 'Cancelled · checked ' + progress.value + ' of ' + eligible.length :
+    eligible.length ? updates.size + ' updates · ' + failures.size + ' failed' : 'No GitHub scripts to check'
+  checkButton.textContent = 'Check updates'
+  checkButton.onclick = check
   render()
 }
 

@@ -51,6 +51,24 @@ document.title = '[Demo] ' + document.title
 
 To start from scratch, skip **Open file**, edit the template and fill in the name. For a self-contained script, use standard browser APIs. The extension wraps each script in a function. Code runs in the same JavaScript environment as the page and can read or change content there. Review imported code and narrow the target URLs before enabling it.
 
+## Choose the injection sequence
+
+Open **Library → Injection order**. Move groups and scripts with the arrows. **Save order** commits all moves together. **Cancel** discards them. Reload the website to run the new sequence.
+
+- Each script uses either the group list or its own patterns. A custom list replaces the group list and can match an entirely different site. Pausing the group still pauses every member.
+- A shared badge counts scripts in the same group with an identical normalized pattern, including paused scripts. Paste a complete page URL in the preview to see the enabled sequence, including different patterns that overlap.
+- For example, let **Core** inherit the group's `example.com` rule, give **Cart** the pattern `https://example.com/cart/*` and give **Tools** the pattern `tools.example.net`. Put Core above Cart. On `https://example.com/cart/1`, Core starts first and Cart starts second. Only Tools runs on `https://tools.example.net/`.
+- A script starts once even if two of its patterns match. The sequence controls start order. If a dependency loads asynchronously, later scripts must wait for its own readiness signal.
+
+## Back up and restore code
+
+1. In **Library**, select **Versions** beside a script. The number counts saved backups. **View** shows source and **Download** saves an individual JavaScript file.
+2. Enter an optional label, click **Back up current** and then **Apply changes**. Automatic copies are made before saved code changes, updates and restores. Older code from before this feature cannot be recovered automatically.
+3. Choose **Restore**, confirm, and check the proposed active version. **Apply changes** saves it and keeps the displaced code as a backup. The current group, URL selection, key, description, switches and list order stay in place.
+4. **Delete** removes an individual backup after confirmation and **Apply changes**. **Cancel** discards pending changes. Deleting the script deletes its history too. Download important versions before removing a script or uninstalling.
+
+Backups use local Chrome storage. If space runs low, download and delete older copies. The GitHub version is the installed upstream version even if a local edit changes the header.
+
 ## Managing scripts
 
 - Create groups with a name, description and one site pattern per line. Use `example.com` for both HTTP and HTTPS, `*.example.com` for the domain and subdomains, or `https://example.com/orders/*` for a path prefix. A trailing slash alone matches that exact path. Use `*://*/*` only if you intend to run on every HTTP and HTTPS site.
@@ -82,7 +100,7 @@ The vault stores encrypted tokens in local extension storage using AES-256-GCM w
 
 Increment @version with each release. Integers and dotted numbers such as 1.10.0 are supported. Update @released and @changelog too. Only @version is required for GitHub sources. The header must precede the code. The editor shows author, homepage, date, license and changelog when supplied.
 
-The popup checks eligible GitHub files on open by default. Disable **Check on open** for manual checks only. **Check updates** works in both views. No timer runs. A check downloads the file to read its header. **Review** loads the latest code again. **Install update** replaces the code, with an extra confirmation for customized copies. Group, URL rules and enabled state stay intact. Editing the local @version does not change the installed GitHub version used for comparison. Select **Ignore future GitHub updates** in Edit to skip a script until you clear that option. Local files and other HTTPS imports are one-time copies.
+The popup checks eligible GitHub files on open by default. Disable **Check on open** for manual checks only. **Check updates** works in both views. No timer runs. The progress bar tracks completed checks. **Cancel check** stops outstanding requests and keeps completed results. You can also cancel a pending import or update review. A check downloads the file to read its header. **Review** loads the latest code again. **Install update** replaces the code, after backing up the previous version, with an extra confirmation for customized copies. Group, URL rules and enabled state stay intact. Editing the local @version does not change the installed GitHub version used for comparison. Select **Ignore future GitHub updates** in Edit to skip a script until you clear that option. Local files and other HTTPS imports are one-time copies.
 
 ## Troubleshooting
 
@@ -92,7 +110,7 @@ The popup checks eligible GitHub files on open by default. Disable **Check on op
 | A script runs on the wrong page | Check group inheritance. Turning it off replaces the group's patterns with the script's list. A bare domain applies to all paths. |
 | A private file fails to load | Unlock the vault, verify the linked key, repository, branch and file path, and check token expiry and Contents permission. Use a file link, not a folder link. |
 | No update appears | Check for a higher numeric @version near the start of the file. Check that the script came from GitHub, tracks a branch and has updates enabled. |
-| An update would overwrite edits | Copy local changes somewhere safe before installing. There is no automatic merge or version history. |
+| An update would overwrite edits | Copy local changes somewhere safe before installing. Automatic backups are available in Versions. There is no automatic merge. |
 | Library appears empty | Check the Chrome profile and the folder loaded in Chrome. Avoid removing an existing copy until you have saved any scripts you need. |
 | A page changes without a full reload | Single-page navigation does not automatically trigger a new document injection. Reload the page to test. |
 

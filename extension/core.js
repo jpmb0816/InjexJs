@@ -68,12 +68,12 @@ function contentsURL(raw) {
   return api.href
 }
 
-export async function download(url,token = '') {
+export async function download(url,token = '',signal) {
   const source = sourceURL(url)
   const authenticated = github(source) && !!token
   const response = await fetch(authenticated ? contentsURL(source) : source, {
     headers:authenticated ? {Authorization:'Bearer ' + token, Accept:'application/vnd.github.raw+json'} : {},
-    credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(15000)
+    credentials:'omit', cache:'no-store', redirect:'error', signal:signal ? AbortSignal.any([signal,AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000)
   })
   if (github(source) && [401,403,404].includes(response.status)) {
     if (response.status === 401) throw Error('GitHub rejected the token. Replace it and try again.')
@@ -101,18 +101,88 @@ export function patterns(text) {
   return [...result]
 }
 
-export function registrations(db) {
-  const items = []
-  for (const script of db.scripts) {
-    const group = db.groups.find(g => g.id === script.group)
-    if (!group || !script.enabled || !group.enabled) continue
-    items.push({
-      id:script.id, matches:script.inherit ? group.matches : script.matches,
-      js:[{code:'(function(){\n' + script.code + '\n}).call(window)'}],
-      runAt:'document_idle', world:'MAIN'
-    })
+export function targets(group,script) {
+  return script.inherit ? group.matches : script.matches
+}
+
+// Compile patterns once for both preview and injection. Paths include the query, never the fragment.
+export function rules(matches) {
+  return matches.map(pattern => {
+    const [,scheme,host,path] = pattern.match(/^([^:]+):\/\/([^/]+)(\/.*)$/)
+    const wildcard = host.startsWith('*.')
+    return [scheme,wildcard ? host.slice(2) : host,wildcard,path]
+  })
+}
+
+// Serialized into the MAIN world. Use primitive comparisons so page code cannot
+// change the outcome by replacing Array.some, RegExp or String methods.
+export function accepts(compiled, location) {
+  const {protocol,hostname,pathname,search} = location
+  if (protocol !== 'http:' && protocol !== 'https:') return false
+  const value = pathname + search
+  for (let i = 0; i < compiled.length; i++) {
+    const rule = compiled[i], scheme = rule[0], host = rule[1], path = rule[3]
+    if (scheme !== '*' && scheme + ':' !== protocol) continue
+    if (host !== '*' && hostname !== host) {
+      const start = hostname.length - host.length
+      if (!rule[2] || start <= 0 || hostname[start-1] !== '.') continue
+      let j = 0
+      while (j < host.length && hostname[start+j] === host[j]) j++
+      if (j !== host.length) continue
+    }
+    // Only * is special. Retry from the last star as it consumes more text.
+    let p = 0, v = 0, star = -1, consumed = 0
+    while (v < value.length) {
+      if (path[p] === '*') {
+        star = p++
+        consumed = v
+      } else if (path[p] === value[v]) {
+        p++
+        v++
+      } else if (star !== -1) {
+        p = star + 1
+        v = ++consumed
+      } else break
+    }
+    while (path[p] === '*') p++
+    if (v === value.length && p === path.length) return true
   }
-  return items
+  return false
+}
+
+export function ordered(db) {
+  return db.groups.flatMap(group => db.scripts
+    .filter(script => script.group === group.id && script.enabled && group.enabled)
+    .map(script => ({script,group,matches:targets(group,script)})))
+}
+
+export function registrations(db) {
+  const entries = ordered(db)
+  if (!entries.length) return []
+  // A single ordered list avoids relying on registration order across separate Chrome calls.
+  const matches = [...new Set(entries.flatMap(entry => entry.matches))]
+  const js = entries.map(({script,matches}) => ({
+    code:'if ((' + accepts.toString() + ')(' + JSON.stringify(rules(matches)) +
+      ',window.location)) {\n(function(){\n' + script.code + '\n}).call(window);\n}'
+  }))
+  return [{id:'injex-ordered',matches,js,runAt:'document_idle',world:'MAIN'}]
+}
+
+export function snapshot(script,label) {
+  return {id:crypto.randomUUID(),savedAt:Date.now(),label,
+    code:script.code,version:script.version,custom:!!script.custom}
+}
+
+export function withHistory(old,item,reason) {
+  if (!old) return item
+  const history = old.history || []
+  const changed = old.code !== item.code || old.version !== item.version || !!old.custom !== !!item.custom
+  return {...item,history:changed ? [snapshot(old,reason),...history] : history}
+}
+
+export function restore(script,backup) {
+  const {code,version,custom} = backup
+  return withHistory(script,{...script,code,version,custom},'Before restore')
 }
 
 export async function read() {
