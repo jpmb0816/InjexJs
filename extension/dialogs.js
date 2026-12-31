@@ -1,6 +1,7 @@
 import {session,storeKey,tokenFor} from './vault.js'
 import {orderDialog,versionsDialog} from './manage.js'
-import {withHistory,read,template, patterns, sourceURL, github, metadata, download} from './core.js'
+import {withHistory,read,starter,headerMatches,ownMatches,usable,ignoredHeaders,runSettings,runTimes,worlds,sharesPatterns,
+  removeGroup,wakeGroup,patterns, sourceURL, github, metadata, download} from './core.js'
 import {ask,setLabel,showError} from './ui.js'
 import {fetchScript,available} from './repositories.js'
 
@@ -21,7 +22,9 @@ function editorTheme() {
 }
 window.addEventListener('themechange',editorTheme)
 editorTheme()
+let onCode = () => {}
 editor.on('change',() => {
+  onCode()
   const m = metadata(editor.getValue())
   byId('details').textContent = [m.version,m.released || m.date,m.author || m.creator,
     m.homepageurl,m.license,m.changelog].filter(Boolean).join(' · ')
@@ -74,13 +77,24 @@ export function setup(db,save,notify) {
     g.title.value = old?.name || ''
     g.about.value = old?.description || ''
     g.sites.value = old?.matches.join('\n') || ''
+    g.shared.checked = !old || sharesPatterns(old)
+    g.shared.onchange = () => {
+      byId('groupSites').hidden = !g.shared.checked
+      byId('groupHint').textContent = g.shared.checked ? 'Scripts in this group run on these sites unless you give one its own patterns.' :
+        'Off: every script in this group runs on its own @match or its own list. The group list is kept for later.'
+    }
+    g.shared.onchange()
     show(groupForm,old ? 'Edit group' : 'New group',old && (async () => {
-      if (db.scripts.some(s => s.group === old.id)) throw Error('Move or delete this group’s scripts first.')
-      if (await ask('Delete group?',old.name + ' will be removed from your library.','Delete group',true))
-        await save({...db,groups:db.groups.filter(i => i !== old)})
+      const count = db.scripts.filter(s => s.group === old.id).length
+      if (!await ask('Delete ' + old.name + '?',count ? 'This also deletes its scripts (' + count + ') and all their backups. This cannot be undone.' :
+        'The group is empty.','Delete group',true)) return
+      const next = {...db}
+      removeGroup(next,old)
+      await save(next)
     }),() => {
       const item = {id:old?.id || crypto.randomUUID(),enabled:old?.enabled ?? true,
-        name:required(g.title.value),description:g.about.value.trim(),matches:patterns(g.sites.value)}
+        name:required(g.title.value),description:g.about.value.trim(),shared:g.shared.checked,
+        matches:g.shared.checked ? patterns(g.sites.value) : usable(g.sites.value.split('\n')).matches}
       return save({...db,groups:replace(db.groups,item)})
     })
   }
@@ -94,7 +108,9 @@ export function setup(db,save,notify) {
     f.inherit.checked = old?.inherit ?? true
     f.enabled.checked = old?.enabled ?? false
     f.ignore.checked = old?.ignore ?? false
-    f.sites.value = old?.matches.join('\n') || ''
+    f.sites.value = old ? ownMatches(old).join('\n') : ''
+    let header = headerMatches(old?.code || '')
+    let lastHeader = header.matches.join('\n')
     let url = old?.url ? sourceURL(old.url) : ''
     function keyOptions(selected) {
       f.keyId.replaceChildren(new Option('Public / no saved key',''),
@@ -140,16 +156,62 @@ export function setup(db,save,notify) {
       controller.abort()
       f.token.value = ''
       window.onfocus = null
+      onCode = () => {}
     }
     byId('warning').hidden = !(incoming && old.custom)
-    byId('warning').textContent = 'This script has local edits. Installing will save a backup in Versions before replacing the active code.'
+    byId('warning').textContent = byId('warning').hidden ? '' : 'This script has local edits. Installing will save a backup in Versions before replacing the active code.'
     byId('loading').hidden = true
-    let baseline = incoming ?? old?.code ?? template
+    let baseline = incoming ?? old?.code ?? starter(sharesPatterns(selected || db.groups[0]) ? (selected || db.groups[0]).matches : [])
     let imported = false
     const previous = metadata(old?.code || '')
+    // While the list still equals the code's @match lines, editing the code updates it.
+    function syncHeader() {
+      header = headerMatches(editor.getValue())
+      const text = header.matches.join('\n')
+      if (f.sites.value.trim() === lastHeader || !f.sites.value.trim()) f.sites.value = text
+      lastHeader = text
+      paintCode()
+    }
+    function paintCode() {
+      const own = f.inherit.disabled || !f.inherit.checked
+      const count = header.matches.length, same = f.sites.value.trim() === lastHeader
+      const lines = count === 1 ? '1 @match line' : count + ' @match lines'
+      const text = [header.invalid.length ? 'Not usable, check the pattern: ' + header.invalid.join(' , ') + '.' : '',
+        own ? count && (same ? 'Taken from ' + lines + ' in the code. Edit the code or this list.' : 'Your list replaces the ' + lines + ' in the code.') :
+          count && header.matches.join() !== groupById(f.group.value).matches.join() && 'The code has ' + lines + ' that differ from the group. Group patterns are used.'
+      ].filter(Boolean).join(' ')
+      const box = byId('matchHint')
+      box.hidden = !text
+      box.querySelector('small').textContent = text
+      box.querySelector('button').hidden = !count || own && same
+      const code = editor.getValue()
+      const auto = runSettings({code})
+      for (const field of [f.runAt,f.injectInto]) setLabel(field.options[0],'From code · ' + auto[field.name])
+      const skipped = ignoredHeaders(code)
+      byId('ignored').hidden = !skipped.length
+      byId('ignored').textContent = 'InjexJs does not use ' + skipped.join(', ') + '. Check that the script works without ' + (skipped.length === 1 ? 'it.' : 'them.')
+    }
+    byId('matchHint').querySelector('button').onclick = () => {
+      f.inherit.checked = false
+      f.sites.value = lastHeader
+      refresh()
+    }
+    f.sites.oninput = paintCode
+    const choices = (field,values,help) => {
+      field.replaceChildren(new Option('From code',''),...values.map(v => new Option(v + ' · ' + help[v],v)))
+      field.value = values.includes(old?.[field.name]) ? old[field.name] : ''
+    }
+    choices(f.runAt,runTimes,{'document-start':'before the page loads','document-body':'as soon as the body exists',
+      'document-end':'when the HTML is ready','document-idle':'after the page settles'})
+    choices(f.injectInto,worlds,{page:'shares the page’s JavaScript',content:'isolated from the page’s JavaScript',auto:'same as page'})
     const refresh = () => {
-      f.sites.hidden = f.inherit.checked
-      byId('targets').textContent = f.inherit.checked ? groupById(f.group.value).matches.join(' · ') : ''
+      const group = groupById(f.group.value), shares = sharesPatterns(group)
+      f.inherit.disabled = !shares
+      const own = !shares || !f.inherit.checked
+      byId('ownSites').hidden = !own
+      byId('targets').textContent = !shares ? group.name + ' has group URL patterns switched off, so this script uses its own list.' :
+        own ? '' : 'Runs on: ' + group.matches.join(' · ')
+      paintCode()
       byId('origin').textContent = url
       byId('ignore').hidden = !github(url)
       refreshAuth()
@@ -160,8 +222,22 @@ export function setup(db,save,notify) {
       f.title.value = old && (!incoming || old.name !== previous.name) ? old.name : m.name || name
       f.about.value = old && (!incoming || old.description !== (previous.description || '')) ?
         old.description : m.description || ''
-      if (!old) f.sites.value = m.matches.join('\n')
+      onCode = () => {}
+      const before = f.sites.value.trim(), followed = before === lastHeader
       editor.setValue(baseline,-1)
+      header = headerMatches(baseline)
+      lastHeader = header.matches.join('\n')
+      if (!old) {
+        f.sites.value = lastHeader
+        if (imported) f.inherit.checked = !lastHeader
+      } else if (incoming && followed && lastHeader && lastHeader !== before) {
+        f.sites.value = lastHeader
+        if (f.inherit.disabled || !f.inherit.checked) {
+          byId('warning').hidden = false
+          byId('warning').textContent += ' This update changes where the script runs. Before: ' + (before.replaceAll('\n',' · ') || 'none') + '. After: ' + header.matches.join(' · ') + '.'
+        }
+      }
+      onCode = syncHeader
       editor.session.getUndoManager().reset()
       refresh()
     }
@@ -226,7 +302,8 @@ export function setup(db,save,notify) {
       const code = editor.getValue()
       if (!code.trim()) throw Error('Enter JavaScript first.')
       const inherit = f.inherit.checked
-      const matches = inherit ? f.sites.value.split('\n').filter(Boolean) : patterns(f.sites.value)
+      const matches = inherit || f.inherit.disabled && !f.sites.value.trim() ? usable(f.sites.value.split('\n')).matches : patterns(f.sites.value)
+      if (f.inherit.disabled && !matches.length) throw Error('Add @match to the code or enter a URL pattern. This group does not share its patterns.')
       const installed = old && !incoming ? old.version : metadata(baseline).version
       const next = structuredClone(db)
       let keyId = github(url) ? f.keyId.value : ''
@@ -242,12 +319,13 @@ export function setup(db,save,notify) {
       const item = {
         ...(old?.repo ? {repo:old.repo,sourceHash:update?.sourceHash ?? old.sourceHash} : {}),
         id:old?.id || crypto.randomUUID(),name:required(f.title.value),description:f.about.value.trim(),
-        group:f.group.value,inherit,matches,url,keyId,code,enabled:f.enabled.checked,ignore:f.ignore.checked,
+        group:f.group.value,inherit,matches,runAt:f.runAt.value,injectInto:f.injectInto.value,url,keyId,code,enabled:f.enabled.checked,ignore:f.ignore.checked,
         version:github(url) ? installed || '' : metadata(code).version || '',
         custom:!!(old?.custom && !incoming) || (!!old || imported) && code !== baseline
       }
       if (incoming && old.custom && !await ask('Replace your customized code?','Your edits will be backed up first. You can restore them from Versions.','Back up and install')) return
       const saved = withHistory(old,item,incoming ? 'Before GitHub update' : 'Before edit')
+      if (item.enabled && !old?.enabled) wakeGroup(next,next.groups.find(g => g.id === item.group))
       return save({...next,scripts:replace(next.scripts,saved)})
     })
     editor.resize()

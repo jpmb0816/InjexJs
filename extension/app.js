@@ -1,7 +1,8 @@
-import {read, github, metadata} from './core.js'
+import {read,github,metadata,targets,usesOwn,sharesPatterns,runSettings,rules,accepts,
+  switchGroup,switchScript,moveGroup,removeGroup} from './core.js'
 import {repoKey,fetchScript,available,installUpdate,parallel} from './repositories.js'
 import {repoDialog} from './repo-dialog.js'
-import {el,icon,button,iconButton,setLabel,showError,themePicker} from './ui.js'
+import {el,icon,button,iconButton,setLabel,showError,themePicker,menuButton,openGuide,ask} from './ui.js'
 import {tokenFor} from './vault.js'
 const popup = document.body.classList.contains('popup')
 const main = document.querySelector('main')
@@ -9,7 +10,7 @@ const db = await read()
 const updates = new Map()
 const failures = new Map()
 let dialogs, query = ''
-function open(action) {
+function go(action) {
   if (popup) return chrome.tabs.create({url:chrome.runtime.getURL('library.html#' + action)})
   dialogs.open(action)
 }
@@ -33,29 +34,50 @@ function commit() {
   writes = job.catch(() => {})
   return job
 }
-function toggle(item,field,label,changed) {
+// Apply a change on screen, then save it. Put everything back if saving fails.
+async function change(apply) {
+  const before = structuredClone({groups:db.groups,scripts:db.scripts,onOpen:db.onOpen})
+  showError(error)
+  apply()
+  render()
+  try { await commit() }
+  catch(e) {
+    Object.assign(db,before)
+    render()
+    showError(error,e.message)
+  }
+}
+function toggle(id,on,label,title,apply) {
   const input = el('input','','switch')
   input.type = 'checkbox'
+  input.id = 'on-' + id
   input.setAttribute('role','switch')
-  input.checked = item[field]
-  input.title = label
+  input.checked = on
+  input.title = title || label
   input.setAttribute('aria-label',label)
-  input.onchange = async () => {
-    input.disabled = true
-    showError(error)
-    item[field] = input.checked
-    changed?.()
-    try { await commit() }
-    catch(e) {
-      item[field] = input.checked = !input.checked
-      changed?.()
-      showError(error,e.message)
-    }
-    input.disabled = false
-    if (document.activeElement === document.body) input.focus()
-  }
+  input.onchange = () => change(() => apply(input.checked))
   return input
 }
+
+// What is folded away. The popup starts compact and the library starts detailed.
+const viewKey = popup ? 'popupView' : 'libraryView'
+let view = {details:!popup,flipped:[],collapsed:[]}
+try { view = {...view,...JSON.parse(localStorage.getItem(viewKey))} } catch {}
+const flip = (items,id) => items.includes(id) ? items.filter(i => i !== id) : [...items,id]
+const detailed = s => view.details !== view.flipped.includes(s.id)
+const collapsed = group => !query && view.collapsed.includes(group.id)
+function setView(next) {
+  Object.assign(view,next)
+  localStorage.setItem(viewKey,JSON.stringify(view))
+  render()
+}
+function fold(id,name,open,next) {
+  const btn = iconButton((open ? 'Collapse ' : 'Expand ') + name,() => setView(next()),'chevron-down','ghost fold')
+  btn.id = 'fold-' + id
+  btn.setAttribute('aria-expanded',open)
+  return btn
+}
+
 const error = el('div')
 error.id = 'error'
 error.setAttribute('role','alert')
@@ -64,22 +86,36 @@ const logo = el('img','','logo')
 logo.src = 'icons/icon128.png'
 logo.alt = ''
 header.append(logo,el('h1','InjexJs'),el('div','','spacer'),themePicker())
+header.append(iconButton('Guide',() => openGuide(),'circle-help'))
 if (popup) header.append(
   iconButton('Settings',() => chrome.tabs.create({url:chrome.runtime.getURL('settings.html')}),'settings'),
-  button('Library',() => open(''),'','arrow-up-right'))
+  button('Library',() => go(''),'','arrow-up-right'))
 else header.append(
   iconButton('Settings',() => location.assign('settings.html'),'settings'),
   button('Import repository',() => repoDialog(db,save),'','folder-git-2'),
-  button('New group',() => open('group'),'','folder-plus'),
-  button('New script',() => open('script'),'primary','plus'))
+  button('New group',() => go('group'),'','folder-plus'),
+  button('New script',() => go('script'),'primary','plus'))
 const toolbar = el('div','','line toolbar')
 const auto = el('label','','line')
 auto.title = 'Check GitHub scripts each time the popup opens'
-auto.append(toggle(db,'onOpen','Check when popup opens'),'Check on open')
+auto.append(toggle('open',db.onOpen,'Check when popup opens','',on => { db.onOpen = on }),'Check on open')
 const checkButton = button('Check updates',() => check(),'','refresh-cw')
 toolbar.append(checkButton)
-if (!popup && db.groups.length) toolbar.append(button('Injection order',() => open('order'),'','list-ordered'))
-toolbar.append(auto,el('div','','spacer'))
+if (!popup && db.groups.length) toolbar.append(button('Injection order',() => go('order'),'','list-ordered'))
+const foldAll = iconButton('',() => setView({collapsed:view.collapsed.length ? [] : db.groups.map(g => g.id)}),'chevrons-down-up')
+const showDetails = iconButton('',() => setView({details:!view.details,flipped:[]}),'list-collapse')
+function paintTools() {
+  const shut = view.collapsed.length > 0
+  foldAll.replaceChildren(icon(shut ? 'chevrons-up-down' : 'chevrons-down-up'))
+  foldAll.title = shut ? 'Expand all groups' : 'Collapse all groups'
+  showDetails.title = view.details ? 'Hide script details' : 'Show script details'
+  showDetails.setAttribute('aria-pressed',view.details)
+  for (const btn of [foldAll,showDetails]) {
+    btn.setAttribute('aria-label',btn.title)
+    btn.hidden = !db.scripts.length
+  }
+}
+toolbar.append(auto,el('div','','spacer'),foldAll,showDetails)
 if (!popup && db.scripts.length) {
   const search = el('label','','search')
   const input = el('input')
@@ -100,8 +136,9 @@ progress.hidden = true
 const list = el('div')
 main.append(header,toolbar,status,progress,error,list)
 let checking = false
+const groupOf = s => db.groups.find(g => g.id === s.group)
 const found = (...text) => text.join('\n').toLowerCase().includes(query)
-const scriptFound = s => found(s.name,s.description,s.repo?.path,s.inherit ? '' : s.matches.join('\n'))
+const scriptFound = s => found(s.name,s.description,s.repo?.path,groupOf(s) && usesOwn(groupOf(s),s) ? targets(groupOf(s),s).join('\n') : '')
 const groupFound = g => found(g.name,g.description,g.matches.join('\n'))
 function tag(text,symbol,cls = '') {
   const node = el('small','','tag ' + cls)
@@ -136,61 +173,123 @@ function repositories() {
   }
   list.append(el('h2','Groups'))
 }
-function scriptRow(s) {
-  const item = el('div','','row')
-  const paint = () => item.classList.toggle('off',!s.enabled)
-  paint()
-  const details = el('div','','grow')
+function facts(group,s) {
+  const box = el('div')
   const meta = metadata(s.code)
-  details.append(el('strong',s.name))
-  if (s.description) details.append(el('p',s.description))
+  if (s.description) box.append(el('p',s.description))
   const version = s.version ? 'v' + s.version.replace(/^v/i,'') : ''
-  const facts = [version,meta.author || meta.creator,meta.released || meta.date].filter(Boolean).join(' · ')
-  if (facts) details.append(el('p',facts))
-  if (!popup && s.repo) details.append(el('p',s.repo.name + ' / ' + s.repo.path))
-  details.append(s.inherit ? tag('Group URLs','layers') : tag(s.matches.join(' · '),'globe'))
+  const about = [version,meta.author || meta.creator,meta.released || meta.date].filter(Boolean).join(' · ')
+  if (about) box.append(el('p',about))
+  if (s.repo) box.append(el('p',s.repo.name + ' / ' + s.repo.path))
+  if (!usesOwn(group,s)) box.append(tag('Group URLs','layers'))
+  else for (const match of targets(group,s)) box.append(tag(match,'globe'))
+  const {runAt,injectInto} = runSettings(s)
+  box.append(tag(runAt,'clock'))
+  if (injectInto === 'content') box.append(tag('Isolated','box'))
+  if (github(s.url)) box.append(tag(s.ignore ? 'Updates ignored' : 'GitHub','git-branch'))
+  return box
+}
+function scriptRow(group,s) {
+  const open = detailed(s)
+  const item = el('div','','row script' + (s.enabled ? '' : ' off'))
+  const details = el('div','','grow')
+  details.append(el('strong',s.name))
   if (s.custom) details.append(tag('Customized','pencil','custom'))
-  if (github(s.url)) details.append(tag(s.ignore ? 'Updates ignored' : 'GitHub','git-branch'))
+  if (!targets(group,s).length) details.append(tag('No URL patterns. Edit to add one','triangle-alert','custom'))
+  if (open) details.append(facts(group,s))
   if (failures.has(s.id)) details.append(el('p',failures.get(s.id),'danger'))
-  item.append(toggle(s,'enabled','Enable ' + s.name,paint),details)
-  if (updates.has(s.id)) item.append(button('Review ' + updates.get(s.id),() => open('update/' + s.id),'update','circle-arrow-up'))
-  if (github(s.url) && !s.ignore) {
+  item.append(fold(s.id,'details for ' + s.name,open,() => ({flipped:flip(view.flipped,s.id)})),
+    toggle(s.id,s.enabled,'Enable ' + s.name,'',on => switchScript(db,s,on)),details)
+  if (updates.has(s.id)) item.append(button('Review ' + updates.get(s.id),() => go('update/' + s.id),'update','circle-arrow-up'))
+  if (open && github(s.url) && !s.ignore) {
     const run = () => check(s)
     const one = popup ? iconButton('Check ' + s.name + ' for updates',run,'refresh-cw','ghost') : button('Check',run,'ghost','refresh-cw')
     one.disabled = checking
     one.title = 'Check ' + s.name + ' for updates'
     item.append(one)
   }
-  const edit = () => open('edit/' + s.id)
+  const edit = () => go('edit/' + s.id)
   if (popup) item.append(iconButton('Edit ' + s.name,edit,'pencil','ghost'))
   else item.append(button('Edit',edit,'ghost','pencil'),
-    button('Versions (' + (s.history?.length || 0) + ')',() => open('versions/' + s.id),'ghost','history'))
+    button('Versions (' + (s.history?.length || 0) + ')',() => go('versions/' + s.id),'ghost','history'))
   return item
+}
+async function reloadTabs(group) {
+  const compiled = db.scripts.filter(s => s.group === group.id).map(s => rules(targets(group,s)))
+  const tabs = (await chrome.tabs.query({})).filter(tab => tab.url && compiled.some(c => accepts(c,new URL(tab.url))))
+  await Promise.all(tabs.map(tab => chrome.tabs.reload(tab.id)))
+  status.textContent = tabs.length ? tabs.length + (tabs.length === 1 ? ' tab' : ' tabs') + ' reloaded' : 'No open tabs match ' + group.name
+}
+async function moveScripts(group,scripts) {
+  const field = el('label','Destination group'), select = el('select')
+  select.append(...db.groups.filter(g => g !== group).map(g => new Option(g.name,g.id)))
+  field.append(select)
+  if (!await ask('Move all scripts?','Scripts that use group URL patterns will follow the new group.','Move scripts',false,field)) return
+  const next = db.groups.find(g => g.id === select.value)
+  change(() => {
+    // Keep what runs the same, even when only one of the groups is on.
+    if (!group.enabled) for (const s of scripts) s.enabled = false
+    if (!next.enabled && scripts.some(s => s.enabled)) {
+      switchGroup(db,next,false)
+      next.enabled = true
+    }
+    for (const s of scripts) s.group = next.id
+  })
+}
+function groupMenu(group,scripts) {
+  const i = db.groups.indexOf(group)
+  const run = task => () => task().catch(e => showError(error,e.message))
+  return menuButton('More actions for ' + group.name,() => [
+    {text:'Check for updates',icon:'refresh-cw',disabled:checking || !scripts.some(s => github(s.url) && !s.ignore),run:() => check(null,scripts,false)},
+    {text:'Reload matching tabs',icon:'rotate-ccw',disabled:!scripts.length,run:run(() => reloadTabs(group))},
+    {text:'Move group up',icon:'arrow-up',disabled:i === 0,run:() => change(() => moveGroup(db,group,-1))},
+    {text:'Move group down',icon:'arrow-down',disabled:i === db.groups.length-1,run:() => change(() => moveGroup(db,group,1))},
+    {text:'Move scripts to…',icon:'folder-input',disabled:!scripts.length || db.groups.length < 2,run:run(() => moveScripts(group,scripts))},
+    {text:'Delete group',icon:'trash-2',danger:true,run:run(async () => {
+      if (await ask('Delete ' + group.name + '?',scripts.length ? 'This also deletes its scripts (' + scripts.length + ') and all their backups. This cannot be undone.' :
+        'The group is empty.','Delete group',true)) change(() => removeGroup(db,group))
+    })}
+  ])
 }
 function groupCard(group) {
   const all = db.scripts.filter(s => s.group === group.id)
   const scripts = groupFound(group) ? all : all.filter(scriptFound)
   if (!scripts.length && !groupFound(group)) return
-  const card = el('section')
-  const paint = () => card.classList.toggle('paused',!group.enabled)
-  paint()
+  const shut = collapsed(group)
+  const card = el('section','',group.enabled ? '' : 'paused')
   const row = el('div','','row group')
   const info = el('div','','grow')
-  info.append(el('strong',group.name),el('small',all.length + (all.length === 1 ? ' script' : ' scripts'),'count'))
-  if (group.description) info.append(el('p',group.description))
-  info.append(el('p',group.matches.join(' · ')))
-  const edit = () => open('group/' + group.id), add = () => open('script/' + group.id)
-  row.append(toggle(group,'enabled','Enable ' + group.name,paint),info)
+  const on = group.enabled ? all.filter(s => s.enabled).length : 0
+  info.append(el('strong',group.name),el('small',all.length ? on + ' of ' + all.length + ' on' : 'Empty','count'))
+  const ready = all.filter(s => updates.has(s.id)).length
+  if (shut && ready) info.append(tag(ready + (ready === 1 ? ' update' : ' updates'),'circle-arrow-up','shared'))
+  if (!shut) {
+    if (group.description) info.append(el('p',group.description))
+    info.append(el('p',sharesPatterns(group) ? group.matches.join(' · ') : 'Each script uses its own URL patterns'))
+  }
+  const edit = () => go('group/' + group.id), add = () => go('script/' + group.id)
+  row.append(fold(group.id,group.name,!shut,() => ({collapsed:flip(view.collapsed,group.id)})),
+    toggle(group.id,group.enabled,'Enable ' + group.name,'Turn every script in this group on or off',value => switchGroup(db,group,value)),info)
   if (popup) row.append(iconButton('Edit ' + group.name,edit,'pencil','ghost'),iconButton('Add script to ' + group.name,add,'plus','ghost'))
   else row.append(button('Edit',edit,'ghost','pencil'),button('Add script',add,'','plus'))
-  card.append(row,...scripts.map(scriptRow))
-  if (!all.length) card.append(el('p','No scripts yet. Add one to run it on these sites.','row hint'))
+  row.append(groupMenu(group,all))
+  card.append(row)
+  if (!shut) {
+    card.append(...scripts.map(s => scriptRow(group,s)))
+    if (!all.length) card.append(el('p','No scripts yet. Add one to run it on these sites.','row hint'))
+  }
   list.append(card)
 }
 function render() {
+  const focused = document.activeElement?.id
+  paintTools()
+  draw()
+  if (/^(on|fold)-/.test(focused) && document.activeElement === document.body) document.getElementById(focused)?.focus()
+}
+function draw() {
   list.replaceChildren()
   if (!db.groups.length) return empty('layers','Create your first group','A group holds scripts and the sites where they run.',
-    button('New group',() => open('group'),'primary','folder-plus'))
+    button('New group',() => go('group'),'primary','folder-plus'))
   if (!popup) repositories()
   const before = list.childElementCount
   db.groups.forEach(groupCard)
@@ -199,10 +298,11 @@ function render() {
     empty('search','No matches','Try a different script name, group or site.')
   }
 }
-async function check(single,repoScripts) {
+// Repository cards install what they find. Everything else waits for a review.
+async function check(single,scripts,install = !!scripts) {
   if (checking) return
   checking = true
-  const eligible = (repoScripts || (single ? [single] : db.scripts)).filter(s => github(s.url) && !s.ignore)
+  const eligible = (scripts || (single ? [single] : db.scripts)).filter(s => github(s.url) && !s.ignore)
   for (const s of eligible) { updates.delete(s.id); failures.delete(s.id) }
   const replacements = new Map()
   showError(error)
@@ -222,7 +322,7 @@ async function check(single,repoScripts) {
         const next = await fetchScript(s,await tokenFor(db.vault,s.keyId),signal)
         if (!signal.aborted && available(s,next)) {
           updates.set(s.id,next.version || 'changes')
-          if (repoScripts) replacements.set(s.id,installUpdate(s,next))
+          if (install) replacements.set(s.id,installUpdate(s,next,usesOwn(groupOf(s),s)))
         }
       } catch(e) {
         if (!signal.aborted) failures.set(s.id,e.message)
@@ -260,4 +360,4 @@ const result = await chrome.runtime.sendMessage({})
 if (result.error) showError(error,result.error)
 if (db.scripts.some(s => s.token)) showError(error,'Older GitHub tokens are unencrypted. Open Settings to protect or remove them.')
 if (popup && db.onOpen) check()
-if (!popup && location.hash) open(location.hash.slice(1))
+if (!popup && location.hash) go(location.hash.slice(1))

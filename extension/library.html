@@ -15,14 +15,15 @@
 <label>Branch<input name="branch" placeholder="Default branch"></label>
 <label>GitHub key<select name="key"></select></label>
 <label>Destination group<select name="group"></select></label>
+<label>Where scripts run<select name="urls"><option value="own">Each script's @match</option><option value="group">Group URL patterns</option></select></label>
 </div>
-<small>For private repositories, save and unlock a key in Settings first.</small>
-<label id="repoSites">New group URL patterns<textarea name="sites" rows="2" placeholder="https://example.com/*"></textarea></label>
+<small>1. Enter a repository. 2. Scan it. 3. Choose files and import. Private repositories need a key saved and unlocked in Settings. <a href="guide.html#github" target="_blank" rel="noopener">Step-by-step guide</a></small>
+<label id="repoSites">New group URL patterns · needed only for scripts without @match<textarea name="sites" rows="2" placeholder="https://example.com/*"></textarea></label>
 <div id="repoPreview" hidden>
 <div class="line"><label class="line"><input type="checkbox" name="all">Select all</label><div class="spacer"></div><small id="repoCount"></small></div>
 <section id="repoFiles"></section>
 <label class="line"><input type="checkbox" name="link" checked>Link matching local @id entries and keep their installed code</label>
-<label class="line"><input type="checkbox" name="runNew">Run new scripts on the group's URLs</label>
+<label class="line"><input type="checkbox" name="runNew">Run new scripts right after importing</label>
 <small>Check &amp; update installs newer copies of imported files and backs up the previous code. Only import repositories you trust.</small>
 </div>
 <div id="repoStatus" role="status"></div>
@@ -35,7 +36,9 @@
 <div class="head"><h2>Group</h2><button type="button" class="icon-only close" aria-label="Close" title="Close" data-icon="x"></button></div>
 <label>Name<input name="title" required placeholder="My sites"></label>
 <label>Description<input name="about" placeholder="What this group does"></label>
-<label>URL patterns · one per line<textarea name="sites" required rows="4" placeholder="*.example.com&#10;https://example.org/orders/*"></textarea></label>
+<label class="line"><input type="checkbox" name="shared">Use group URL patterns</label>
+<label id="groupSites">URL patterns · one per line<textarea name="sites" rows="4" placeholder="*.example.com&#10;https://example.org/orders/*&#10;/^https:\/\/example\.net\/item\/\d+/"></textarea></label>
+<small id="groupHint"></small>
 <div class="error" role="alert"></div>
 <footer><button type="button" class="danger" data-icon="trash-2">Delete group</button><div class="spacer"></div><button type="button" class="cancel">Cancel</button><button class="primary" data-icon="save">Save group</button></footer>
 </form></dialog>
@@ -64,11 +67,17 @@
 </div>
 <label>Description<input name="about" placeholder="Optional notes"></label>
 <label class="line"><input type="checkbox" name="inherit">Use group URL patterns</label>
-<textarea name="sites" aria-label="Script patterns" rows="2" placeholder="One URL pattern per line"></textarea>
 <div id="targets"></div>
-<div class="line"><strong>JavaScript</strong><div class="spacer"></div><small>Ctrl + Space for suggestions</small></div>
+<label id="ownSites">This script's URL patterns · one per line<textarea name="sites" rows="3" placeholder="https://example.com/*&#10;*.example.org"></textarea></label>
+<div id="matchHint" class="line"><small class="grow"></small><button type="button">Use @match from code</button></div>
+<div class="grid">
+<label>Run at<select name="runAt"></select></label>
+<label>Inject into<select name="injectInto"></select></label>
+</div>
+<div class="line"><strong>JavaScript</strong><div class="spacer"></div><a href="guide.html#headers" target="_blank" rel="noopener">Header help</a><small>Ctrl + Space for suggestions</small></div>
 <div id="editor"></div>
 <div id="details"></div>
+<div id="ignored" class="notice" hidden></div>
 <label class="line"><input type="checkbox" name="enabled">Run on matching pages</label>
 <label class="line" id="ignore"><input type="checkbox" name="ignore">Ignore future GitHub updates</label>
 <div class="error" role="alert"></div>

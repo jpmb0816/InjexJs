@@ -1,18 +1,18 @@
 # InjexJs
 
-**Version 1.1.0** · Released December 31, 2026 · Chrome 120+
+**Version 1.2.0** · Released December 31, 2026 · Chrome 120+
 
 InjexJs runs your JavaScript on websites you choose. Group scripts by site, edit them locally, review individual updates or update an imported GitHub repository in one click. The extension runs without a remote service or a scheduled updater.
 
-[Download v1.1.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.1.0) · [Release history](CHANGELOG.md) · [Developer guide](DEVELOPMENT.md)
+[Download v1.2.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.2.0) · [Release history](CHANGELOG.md) · [Developer guide](DEVELOPMENT.md)
 
 | Choose | Download | Next step |
 | --- | --- | --- |
-| Windows setup | [InjexJs-Setup.exe](https://github.com/jpmb0816/InjexJs/releases/download/v1.1.0/InjexJs-Setup.exe) | Run setup, then finish in Chrome |
-| Manual install | [InjexJs.zip](https://github.com/jpmb0816/InjexJs/releases/download/v1.1.0/InjexJs.zip) | Extract the archive and load the extension folder |
-| Edit the extension | [Source code](https://github.com/jpmb0816/InjexJs/tree/v1.1.0) | Follow the developer guide |
+| Windows setup | [InjexJs-Setup.exe](https://github.com/jpmb0816/InjexJs/releases/download/v1.2.0/InjexJs-Setup.exe) | Run setup, then finish in Chrome |
+| Manual install | [InjexJs.zip](https://github.com/jpmb0816/InjexJs/releases/download/v1.2.0/InjexJs.zip) | Extract the archive and load the extension folder |
+| Edit the extension | [Source code](https://github.com/jpmb0816/InjexJs/tree/v1.2.0) | Follow the developer guide |
 
-The Windows installer is unsigned. Compare the SHA-256 of your download with [SHA256SUMS.txt](https://github.com/jpmb0816/InjexJs/releases/download/v1.1.0/SHA256SUMS.txt). In PowerShell run `Get-FileHash .\InjexJs-Setup.exe -Algorithm SHA256` from your downloads folder. Substitute InjexJs.zip for the manual package.
+The Windows installer is unsigned. Compare the SHA-256 of your download with [SHA256SUMS.txt](https://github.com/jpmb0816/InjexJs/releases/download/v1.2.0/SHA256SUMS.txt). In PowerShell run `Get-FileHash .\InjexJs-Setup.exe -Algorithm SHA256` from your downloads folder. Substitute InjexJs.zip for the manual package.
 
 Your previous Script Injector library is separate. Disable duplicate scripts if you use both.
 
@@ -61,7 +61,7 @@ Use the search box in **Library** to filter by script, group or site. Switches s
 
 Open **Library → Injection order**. Move groups and scripts with the arrows. **Save order** commits all moves together. **Cancel** discards them. Reload the website to run the new sequence.
 
-- Each script uses either the group list or its own patterns. A custom list replaces the group list and can match an entirely different site. Pausing the group still pauses every member.
+- Each script uses either the group list or its own patterns. A custom list replaces the group list and can match an entirely different site. Turning off the group turns off every member. Earlier `@run-at` stages always start first. The order applies within a stage, among scripts with the same **Inject into** setting.
 - A shared badge counts scripts in the same group with an identical normalized pattern, including paused scripts. Paste a complete page URL in the preview to see the enabled sequence, including different patterns that overlap.
 - For example, let **Core** inherit the group's `example.com` rule, give **Cart** the pattern `https://example.com/cart/*` and give **Tools** the pattern `tools.example.net`. Put Core above Cart. On `https://example.com/cart/1`, Core starts first and Cart starts second. Only Tools runs on `https://tools.example.net/`.
 - A script starts once even if two of its patterns match. The sequence controls start order. If a dependency loads asynchronously, later scripts must wait for its own readiness signal.
@@ -83,24 +83,60 @@ Scripts run in the page. The matching site can observe and interact with storage
 
 Backups use local Chrome storage. If space runs low, download and delete older copies. The GitHub version is the installed upstream version even if a local edit changes the header.
 
+## Script headers
+
+```js
+// ==UserScript==
+// @name         Order helper
+// @version      1.2.0
+// @match        https://example.com/orders/*
+// @match        /^https:\/\/example\.net\/item\/\d+/
+// @run-at       document-idle
+// @inject-into  page
+// ==/UserScript==
+```
+
+- **@match** takes a URL pattern or a regular expression between slashes. Repeat the line for each extra site. `@include` works the same way. A regex is tested against the full address without the `#` part. Start it with the site so that it is only checked there.
+- **@run-at** is `document-start`, `document-body`, `document-end` or `document-idle` (default).
+- **@inject-into** is `page` (default, shares the page's JavaScript), `content` (isolated from the page's JavaScript) or `auto` (same as `page`). Scripts that share helpers through `window` need the same setting.
+- **Run at** and **Inject into** in the script editor override the header. **From code** follows it.
+- The editor names header lines InjexJs does not use, such as `@exclude`, `@require`, `@grant GM_...` and `@reload-on-disable`.
+
+## Working with groups
+
+- The group switch turns every script in the group on or off. Turning on one script in a group that is off starts only that script.
+- The arrows collapse a group or a script's details. Toolbar buttons do this for all of them. The popup and library remember their own layout.
+- The three-dot menu checks the group for updates, reloads its open tabs, moves it in the injection order, moves its scripts to another group or deletes it with its scripts and backups.
+- Clear **Use group URL patterns** in the group to run every member on its own `@match` lines or list.
+
 ## Managing scripts
 
 - Create groups with a name, description and one site pattern per line. Use `example.com` for both HTTP and HTTPS, `*.example.com` for the domain and subdomains, or `https://example.com/orders/*` for a path prefix. A trailing slash alone matches that exact path. Use `*://*/*` only if you intend to run on every HTTP and HTTPS site.
-- Scripts inherit group targets by default. Uncheck **Use group URL patterns** to replace them with the script's own list. Imported @match lines prefill this list. Review the effective targets before enabling. Regex patterns from the original injector need conversion.
-- Paste or write code, load a local file, or use **Load URL** with a GitHub file link or a direct HTTPS link without redirects. Only install code you trust. Scripts run in the page's main JavaScript world at document idle on top-level page loads. Reload existing tabs after changes. Turning a script off stops future injections. It does not undo previous page changes.
-- New scripts start disabled. Group switches pause all members without changing individual choices. Move scripts through **Edit → Group** before deleting a group.
+- Scripts inherit group targets by default. Uncheck **Use group URL patterns** to replace them with the script's own list. The list starts as the script's `@match` lines and follows them until you edit it. **Use @match from code** restores them. Review the effective targets before enabling.
+- Paste or write code, load a local file, or use **Load URL** with a GitHub file link or a direct HTTPS link without redirects. Only install code you trust. Scripts run on top-level page loads, by default in the page's main JavaScript world at document idle. Reload existing tabs after changes. Turning a script off stops future injections. It does not undo previous page changes.
+- New scripts start disabled. Move one script through **Edit → Group**, or all of them with the group's menu.
 - The offline Ace editor supports highlighting, indentation and basic suggestions with Ctrl+Space. Changing existing code marks it **Customized**. Editing only descriptions or targets leaves this badge unchanged. Name and description fields are local labels initialized from the header.
 - Library data lives in local Chrome extension storage. Uninstalling removes it. There is no cloud sync, dependency manager, GM API, CSS injector or automatic migration.
 
 ## GitHub repository imports
 
-1. In **Library**, choose **Import repository**. Enter `owner/repository` or the repository's GitHub URL. Leave the branch blank to use the default branch. For private repositories, choose an unlocked key with Contents read access.
-2. Select a group or enter URL patterns for a new one. **Scan repository** lists all regular `.js` files recursively, including `.user.js`. Deselect build tools, libraries or other files you don't want to run.
-3. Click **Import selected**. New scripts start paused unless you check **Run new scripts**. They inherit the group's URL patterns. Selected dependencies identified by `@depends` and `@id` load before their dependents among new files. Check **Injection order** when combining them with existing entries.
-4. Use **Check** beside one script to review its update. **Check & update** beside the repository installs eligible updates immediately across groups on this PC, including paused scripts. It backs up customized code before replacement. Use **Ignore future GitHub updates** to exclude an entry. Reload matching tabs to run the new code.
-5. **Add files** rescans the branch for additions. Removed or renamed files stay installed. Failed checks leave that script unchanged. Use **Versions** to restore an earlier copy.
+The same steps, with more detail, are in the extension under the **?** button.
 
-Keep **Link matching local @id entries** selected to preserve the code, IDs and stored data of matching local scripts in the destination group. The bulk updater skips upstream releases that drop `@storage local`. Review those manually.
+1. In **Library**, choose **Import repository**.
+2. Enter `owner/repository` or the repository's GitHub URL. Leave **Branch** blank for the default branch.
+3. For a private repository, create a token as described under [GitHub releases](#github-releases), save it in **Settings** and choose it as the **GitHub key**. Public repositories need no key.
+4. Choose a **Destination group** or **Create group from repository**.
+5. Under **Where scripts run**, keep **Each script's @match** to use the sites written in each file. Choose **Group URL patterns** to use the group's list instead. A file without a usable `@match` always uses the group's list.
+6. Click **Scan repository**. It lists all `.js` files, including `.user.js` and files in folders. Deselect build tools, tests and libraries.
+7. Check **Run new scripts** to start them now, or leave it off to review the code first. Click **Import selected** and reload the website.
+
+After importing:
+
+- **Check & update** on the repository card installs all updates across groups, including scripts that are off, and backs up the previous code. It skips a script whose `@match` lines changed or that dropped `@storage local`. Use **Check** and **Review** for those.
+- **Check** beside one script looks for its update without installing it. **Ignore future GitHub updates** excludes a script.
+- **Add files** rescans the branch. Removed or renamed files stay installed. Failed checks leave a script unchanged.
+- Files named by `@depends` and `@id` load before the files that need them. Check **Injection order** when combining them with existing scripts.
+- Keep **Link matching local @id entries** selected to preserve the code, IDs, URL patterns and stored data of matching local scripts in the destination group.
 
 ## GitHub releases
 
@@ -124,14 +160,14 @@ The vault stores encrypted tokens in local extension storage using AES-256-GCM w
 
 Increment @version with each release. Integers and dotted numbers such as 1.10.0 are supported. Update @released and @changelog too. Single GitHub file imports require a numeric @version. Repository imports track content changes for files without numeric versions. Once a numeric version is installed, only higher versions qualify. The header must precede the code. The editor shows author, homepage, date, license and changelog when supplied.
 
-The popup checks eligible GitHub files on open by default. Disable **Check on open** for manual checks only. **Check updates** works in both views. No timer runs. The progress bar tracks completed checks. **Cancel check** stops outstanding requests and keeps completed results. You can also cancel a pending import or update review. A check downloads the file to read its header. **Review** loads the latest code again. **Install update** replaces the code, after backing up the previous version, with an extra confirmation for customized copies. Group, URL rules and enabled state stay intact. Editing the local @version does not change the installed GitHub version used for comparison. Select **Ignore future GitHub updates** in Edit to skip a script until you clear that option. Local files and other HTTPS imports are one-time copies.
+The popup checks eligible GitHub files on open by default. Disable **Check on open** for manual checks only. **Check updates** works in both views. No timer runs. The progress bar tracks completed checks. **Cancel check** stops outstanding requests and keeps completed results. You can also cancel a pending import or update review. A check downloads the file to read its header. **Review** loads the latest code again. **Install update** replaces the code, after backing up the previous version, with an extra confirmation for customized copies. Group, enabled state and hand-edited URL patterns stay intact. If the script uses its `@match` lines and an update changes them, the review shows the old and new sites. Editing the local @version does not change the installed GitHub version used for comparison. Select **Ignore future GitHub updates** in Edit to skip a script until you clear that option. Local files and other HTTPS imports are one-time copies.
 
 ## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
 | Nothing runs | Enable Allow User Scripts, the group and the script. Confirm Chrome grants site access and reload the target page. Browser settings pages are outside the supported URL rules. |
-| A script runs on the wrong page | Check group inheritance. Turning it off replaces the group's patterns with the script's list. A bare domain applies to all paths. |
+| A script runs on the wrong page | Check group inheritance. Turning it off replaces the group's patterns with the script's list. Paste the address into **Injection order** to see what runs there. A bare domain applies to all paths. |
 | A private file fails to load | Unlock the vault, verify the linked key, repository, branch and file path, and check token expiry and Contents permission. Use a file link, not a folder link. |
 | No update appears | Check for a higher numeric @version near the start of the file. Check that the script came from GitHub, tracks a branch and has updates enabled. |
 | An update would overwrite edits | Copy local changes somewhere safe before installing. Automatic backups are available in Versions. There is no automatic merge. |
@@ -140,4 +176,4 @@ The popup checks eligible GitHub files on open by default. Disable **Check on op
 
 ## Development
 
-No build is needed. The extension includes the Ace editor and [Lucide](https://lucide.dev) icons with their licenses. From this directory run `node --test dev/core.test.mjs dev/vault.test.mjs` for parser and vault tests with recent Node.js. For the browser test run `npm ci --prefix dev`, install Playwright's matching Chromium via `node dev/node_modules/playwright-core/cli.js install chromium`, then run `node dev/smoke.cjs` and `node dev/ui-smoke.cjs`. The tests use a disposable browser profile and mocked network responses. See the [developer guide](DEVELOPMENT.md) for the full list.
+No build is needed. The extension includes the Ace editor and [Lucide](https://lucide.dev) icons with their licenses. From this directory run `node --test dev/core.test.mjs dev/headers.test.mjs dev/repositories.test.mjs dev/vault.test.mjs` for parser and vault tests with recent Node.js. For the browser test run `npm ci --prefix dev`, install Playwright's matching Chromium via `node dev/node_modules/playwright-core/cli.js install chromium`, then run `node dev/smoke.cjs` and `node dev/ui-smoke.cjs`. The tests use a disposable browser profile and mocked network responses. See the [developer guide](DEVELOPMENT.md) for the full list.

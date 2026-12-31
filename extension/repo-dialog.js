@@ -1,4 +1,4 @@
-import {metadata,patterns} from './core.js'
+import {metadata,patterns,headerMatches,sharesPatterns,wakeGroup} from './core.js'
 import {tokenFor} from './vault.js'
 import {scan,fetchScript,fileURL,fileKey,parallel,mergeImport} from './repositories.js'
 
@@ -16,7 +16,13 @@ export function repoDialog(db,save,previous) {
   f.key.value = previous?.keyId || ''
   f.group.replaceChildren(...db.groups.map(g => new Option(g.name,g.id)),new Option('Create group from repository',''))
   if (previous) f.group.value = previous.group
-  f.group.onchange = () => { byId('repoSites').hidden = !!f.group.value }
+  f.group.onchange = () => {
+    byId('repoSites').hidden = !!f.group.value
+    const group = db.groups.find(g => g.id === f.group.value)
+    const off = !!group && !sharesPatterns(group)
+    f.urls.options[1].disabled = off
+    if (off) f.urls.value = 'own'
+  }
   f.group.onchange()
   function count() {
     const total = choices.filter(c => c.box.checked).length
@@ -36,7 +42,7 @@ export function repoDialog(db,save,previous) {
   function lock(value) {
     busy = value
     search.disabled = value
-    for (const field of [f.source,f.branch,f.key,f.group,f.sites,f.runNew,f.link,f.all]) field.disabled = value
+    for (const field of [f.source,f.branch,f.key,f.group,f.urls,f.sites,f.runNew,f.link,f.all]) field.disabled = value
     files.inert = value
     count()
   }
@@ -86,8 +92,11 @@ export function repoDialog(db,save,previous) {
       let group = f.group.value
       if (!group) {
         group = crypto.randomUUID()
-        next.groups.push({id:group,name:f.source.value,description:'',enabled:true,matches:patterns(f.sites.value)})
+        next.groups.push({id:group,name:f.source.value,description:'',enabled:true,
+          shared:!!f.sites.value.trim(),matches:f.sites.value.trim() ? patterns(f.sites.value) : []})
       }
+      const target = next.groups.find(g => g.id === group)
+      const canInherit = sharesPatterns(target) && target.matches.length > 0
       const keyId = f.key.value, token = await tokenFor(db.vault,keyId)
       const selected = choices.filter(c => c.box.checked)
       let done = 0
@@ -97,17 +106,23 @@ export function repoDialog(db,save,previous) {
         try {
           const data = await fetchScript({repo},token,signal,commit)
           const meta = metadata(data.code)
+          const {matches} = headerMatches(data.code)
+          const inherit = f.urls.value === 'group' || !matches.length
           done++
           loading()
-          return {repo,url:fileURL(repo),keyId,...data,id:crypto.randomUUID(),group,inherit:true,
-            matches:meta.matches,enabled:f.runNew.checked,ignore:false,custom:false,
+          return {repo,url:fileURL(repo),keyId,...data,id:crypto.randomUUID(),group,inherit,matches,
+            enabled:f.runNew.checked,ignore:false,custom:false,
             name:meta.name || repo.path.split('/').pop(),description:meta.description || ''}
         } catch(e) { throw Error(repo.path + ' — ' + e.message) }
       })
+      const lost = canInherit ? [] : items.filter(item => item.inherit).map(item => item.repo.path)
+      if (lost.length) throw Error((f.urls.value === 'group' ? 'Enter URL patterns for the new group.' :
+        'No usable @match in ' + lost.join(', ') + '. ' + (f.group.value ? 'Add group URL patterns' : 'Enter URL patterns for the new group') + ' or deselect these files.'))
+      if (f.runNew.checked) wakeGroup(next,target)
       mergeImport(next,items,f.link.checked)
       signal.throwIfAborted()
       status.textContent = 'Saving scripts…'
-      await save(next,items.length + ' scripts imported or linked')
+      await save(next,items.length + ' scripts imported or linked' + (f.runNew.checked ? '. Reload matching tabs.' : '. New scripts are off. Switch on the ones you want.'))
     } catch(e) { if (!signal.aborted) status.textContent = e.message }
     finally { if (!signal.aborted) lock(false) }
   }

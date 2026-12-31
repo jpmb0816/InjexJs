@@ -23,7 +23,7 @@ test('compare numeric releases without downgrading',() => {
 test('normalize URL patterns',() => {
   assert.deepEqual(patterns('*.Example.com\nhttps://demo.com/path/*\n*.example.com'),
     ['*://*.example.com/*','https://demo.com/path/*'])
-  for (const input of ['','file:///secret','/regex/','example.*.com']) assert.throws(() => patterns(input))
+  for (const input of ['','file:///secret','/unclosed','example.*.com']) assert.throws(() => patterns(input))
 })
 test('only raw GitHub sources are eligible',() => {
   const raw = sourceURL('https://github.com/user/repo/blob/main/path/script.js?foo')

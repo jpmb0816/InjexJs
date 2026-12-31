@@ -1,4 +1,4 @@
-import {metadata,download,newer,withHistory} from './core.js'
+import {metadata,download,newer,withHistory,headerMatches,followsHeader} from './core.js'
 
 export function repoName(input) {
   const name = input.trim().replace(/^https:\/\/github\.com\//i,'').replace(/\/+$/,'').replace(/\.git$/i,'')
@@ -74,11 +74,15 @@ export function available(old,next) {
   return next.sourceHash !== old.sourceHash
 }
 
-export function installUpdate(old,next) {
+export function installUpdate(old,next,own = !old.inherit) {
   const before = metadata(old.code), after = metadata(next.code)
   if (before.storage === 'local' && after.storage !== 'local')
     throw Error('Local storage support removed upstream. Review individually.')
-  return withHistory(old,{...old,...next,custom:false,
+  // Follow a changed @match, but never widen where a script runs without a review.
+  const {matches} = headerMatches(next.code)
+  const moved = followsHeader(old) && matches.length && matches.join('\n') !== headerMatches(old.code).matches.join('\n')
+  if (moved && own) throw Error('Its @match lines changed. Use Check, then Review to approve the new sites.')
+  return withHistory(old,{...old,...next,custom:false,...(moved ? {matches} : {}),
     name:old.name === before.name && after.name ? after.name : old.name,
     description:old.description === (before.description || '') ? after.description || '' : old.description
   },'Before repository update')

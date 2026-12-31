@@ -1,5 +1,5 @@
 import {el as node,button,iconButton,ask} from './ui.js'
-import {accepts,rules,targets,ordered,snapshot,restore} from './core.js'
+import {accepts,rules,targets,usesOwn,sharesPatterns,phase,runSettings,ordered,snapshot,restore} from './core.js'
 
 const dialog = document.getElementById('manage')
 function start(title,help) {
@@ -29,7 +29,7 @@ function finish(db,save,label) {
 
 export function orderDialog(db,save) {
   const draft = structuredClone(db)
-  start('Injection order','Groups run from top to bottom. Within each group, matching scripts start in the order shown. Each script runs once per page load.')
+  start('Injection order','Groups run from top to bottom. Within each group, matching scripts start in the order shown. Earlier @run-at stages always start first. Each script runs once per page load.')
   const label = node('label','Preview a page URL')
   const url = node('input')
   url.type = 'url'
@@ -55,8 +55,9 @@ export function orderDialog(db,save) {
       return
     }
     const sequence = ordered(draft).filter(entry => accepts(rules(entry.matches),page))
+      .sort((a,b) => phase(a.script)-phase(b.script))
     preview.textContent = sequence.map(({script,group},i) =>
-      (i+1) + '. ' + group.name + ' / ' + script.name).join(' → ') || 'No enabled scripts match.'
+      (i+1) + '. ' + group.name + ' / ' + script.name + ' (' + runSettings(script).runAt + ')').join(' → ') || 'No enabled scripts match.'
   }
   url.oninput = plan
   function arrows(row,items,local,i) {
@@ -83,7 +84,7 @@ export function orderDialog(db,save) {
       title.id = 'move-' + group.id
       title.tabIndex = -1
       const info = node('div','','grow')
-      info.append(node('strong',(index+1) + '. ' + group.name + (group.enabled ? '' : ' · Paused')),node('p',group.matches.join(' · ')))
+      info.append(node('strong',(index+1) + '. ' + group.name + (group.enabled ? '' : ' · Paused')),node('p',sharesPatterns(group) ? group.matches.join(' · ') : 'Each script uses its own URL patterns'))
       title.append(info)
       arrows(title,draft.groups,draft.groups,index)
       card.append(title)
@@ -95,7 +96,7 @@ export function orderDialog(db,save) {
         row.id = 'move-' + s.id
         row.tabIndex = -1
         const detail = node('div','','grow')
-        detail.append(node('strong',s.name + (s.enabled ? '' : ' · Paused')),node('p',s.inherit ? 'Group URLs' : 'Own URLs'))
+        detail.append(node('strong',s.name + (s.enabled ? '' : ' · Paused')),node('p',(usesOwn(group,s) ? 'Own URLs' : 'Group URLs') + ' · ' + runSettings(s).runAt))
         for (const match of targets(group,s)) {
           const count = counts.get(match)
           detail.append(node('small',match + (count > 1 ? ' · shared by ' + count : ''),count > 1 ? 'tag shared' : 'tag'))

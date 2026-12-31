@@ -28,12 +28,13 @@ git switch -c my-change
 | core.js | UserScript headers, version comparison, URL rules, downloads and registration definitions |
 | worker.js | Serialized writes, revision checks and Chrome user script registration |
 | settings.html, settings.js, vault.js | Key management, passphrase handling and local encryption |
+| guide.html | Offline user guide opened by the ? button |
 | theme.js | System, light and dark theme choice, loaded before the first paint |
 | ui.js, icons.js | Shared buttons, theme picker, confirmations, inline errors and Lucide icons |
 | style.css, icons/ | Theme colors, presentation, extension artwork and the icon license |
 | ace/ | Vendored editor and license |
 
-The UI reads the local library and sends edits to the worker. The worker rejects stale revisions and reconciles enabled registrations with the Chrome userScripts API. If a save fails, it attempts to restore the previous registrations. Enabled scripts form a single ordered registration with a union of target patterns. Each source checks its own effective URL rules in the page's MAIN world before running. Never embed credentials in script source. The library uses the same rule compiler for the sequence preview. Version snapshots contain code, version, customization state, label, ID and time. They are stored together with the library. Keep tokens and extension data out of script code. Changes to the vault authentication prefix or key derivation need a migration that can read existing records.
+The UI reads the local library and sends edits to the worker. The worker rejects stale revisions and reconciles enabled registrations with the Chrome userScripts API. If a save fails, it attempts to restore the previous registrations. Enabled scripts form one ordered registration for each combination of @run-at stage and world, with a union of target patterns. Regex rules register the site they start with, or every site if it cannot be determined. Each source checks its own effective URL rules before running. Never embed credentials in script source. The library uses the same rule compiler for the sequence preview. Version snapshots contain code, version, customization state, label, ID and time. They are stored together with the library. Keep tokens and extension data out of script code. Changes to the vault authentication prefix or key derivation need a migration that can read existing records.
 
 ## Debug
 
@@ -47,18 +48,19 @@ The UI reads the local library and sends edits to the worker. The worker rejects
 Run from the repository root with a recent Node.js release (tested with Node 26). The unit tests use Node's built-in test runner.
 
 ```powershell
-node --test dev/core.test.mjs dev/vault.test.mjs
+node --test dev/core.test.mjs dev/headers.test.mjs dev/repositories.test.mjs dev/vault.test.mjs
 npm ci --prefix dev
 node dev/node_modules/playwright-core/cli.js install chromium
 node dev/smoke.cjs
 node dev/repo-smoke.cjs
 node dev/storage-smoke.cjs
 node dev/ui-smoke.cjs
+node dev/run-smoke.cjs
 ```
 
 The browser test uses the pinned Playwright Chromium, a disposable profile, fake tokens and mocked GitHub and website responses. It checks import, injection, URL overrides, customization, review, ignored updates, lock and unlock, key replacement, unlinking, version restore, cancellation, overlapping rules and execution order. It does not exercise a live private repository. To test one manually, use a dedicated example file and a limited read-only token. Change the remote header version and confirm the local copy changes only after approval.
 
-`dev/ui-smoke.cjs` covers themes, switches, search, the editor and confirmations. Set the `SHOTS` environment variable to an existing folder to save screenshots of each screen in both themes. The browser tests use separate profiles and can run at the same time.
+`dev/run-smoke.cjs` covers regex matches, @run-at, @inject-into, group switches and @match imports. `dev/ui-smoke.cjs` covers themes, switches, search, the editor and confirmations. Set the `SHOTS` environment variable to an existing folder to save screenshots of each screen in both themes. The browser tests use separate profiles and can run at the same time.
 
 Colors are CSS variables at the top of `extension/style.css`, with dark values under `:root[data-theme=dark]`. Use those variables for new styles. To add an icon, copy the inner SVG markup of a [Lucide](https://lucide.dev) icon into `extension/icons.js`. Use it with `icon(name)` in scripts or `data-icon` in HTML.
 

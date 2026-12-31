@@ -1,5 +1,5 @@
 import {read} from './core.js'
-import {el as node,icon,button,ask,setLabel,showError,themePicker} from './ui.js'
+import {el as node,icon,button,ask,setLabel,showError,themePicker,openGuide} from './ui.js'
 import {session,remember,unlock,lock,migrate,storeKey} from './vault.js'
 
 const db = await read()
@@ -28,6 +28,7 @@ async function save(library) {
   if (!response?.ok) throw Error(response?.error || 'Unable to save settings.')
 }
 el('theme').append(themePicker(true))
+el('guide').onclick = () => openGuide('private')
 el('back').onclick = () => location.assign('library.html')
 el('gate').hidden = active
 el('manager').hidden = el('lock').hidden = !active

@@ -1,5 +1,30 @@
 ﻿# InjexJs release history
 
+## [v1.2.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.2.0) · December 31, 2026
+
+- Use every `@match` line of a script, including regular expressions. Repository imports no longer replace them with the group's patterns.
+- Follow `@run-at` and `@inject-into`, or override them per script.
+- Switch off group URL patterns to run every script in a group on its own sites.
+- Collapse groups and script details in the popup and library.
+- Turn all scripts in a group on or off with the group switch. Check, reload tabs, reorder, move or delete from the new group menu.
+- Read the full offline guide from the ? button.
+- Skip bulk updates that change where a script runs until you review them.
+- See which header lines InjexJs does not use.
+
+### Upgrade
+
+Run the new **InjexJs-Setup.exe** in place, or replace the files in your existing extension folder with those from **InjexJs.zip**. Click **Reload** on the InjexJs card in `chrome://extensions`, then reload open website tabs. Keep the same folder to retain your library and keys. Reloading locks the key vault.
+
+- Scripts already in your library keep their current URL patterns. To use `@match` instead, clear **Use group URL patterns** in the group, or choose **Use @match from code** in a script.
+- Scripts that already contain `@run-at` or `@inject-into` now follow those lines. Set **Run at** or **Inject into** in the editor to override them.
+- The group switch now changes every script in the group. Deleting a group also deletes its scripts and backups, after a confirmation.
+
+For a first installation, follow the [guide for this version](https://github.com/jpmb0816/InjexJs/blob/v1.2.0/README.md).
+
+### Limits
+
+Only top-level HTTP and HTTPS pages are targeted. `@exclude`, `@require`, `@grant GM_...` and `@reload-on-disable` are not supported. The library is local to the Chrome profile. There is no scheduled update task. The Windows installer is unsigned. SHA256SUMS.txt lists the hashes of both downloads.
+
 ## [v1.1.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.1.0) · December 31, 2026
 
 - Import JavaScript files from a public or private GitHub repository. Choose files, link matching local scripts and rescan for additions.

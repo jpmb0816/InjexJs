@@ -62,7 +62,7 @@ export function themePicker(labels = false) {
 }
 
 // Styled replacement for confirm(). Resolves to true only if the action is chosen.
-export function ask(title,message,action,danger = false) {
+export function ask(title,message,action,danger = false,field) {
   return new Promise(resolve => {
     const dialog = el('dialog','','ask')
     const heading = el('h2',title)
@@ -72,13 +72,45 @@ export function ask(title,message,action,danger = false) {
     const accept = button(action,() => dialog.close('yes'),'accept ' + (danger ? 'destructive' : 'primary'))
     const bar = el('footer')
     bar.append(el('div','','spacer'),cancel,accept)
-    dialog.append(heading,el('p',message),bar)
+    dialog.append(heading,el('p',message),...(field ? [field] : []),bar)
     dialog.onclose = () => { dialog.remove(); resolve(dialog.returnValue === 'yes') }
     document.body.append(dialog)
     dialog.showModal()
-    ;(danger ? cancel : accept).focus()
+    ;(field?.querySelector('select') || (danger ? cancel : accept)).focus()
   })
 }
+
+// Button that opens a list of actions. Falsy items are skipped.
+export function menuButton(name,items) {
+  const btn = iconButton(name,() => {
+    const menu = el('div','','menu')
+    menu.popover = 'auto'
+    menu.setAttribute('role','menu')
+    for (const item of items().filter(Boolean)) {
+      const entry = button(item.text,() => { menu.hidePopover(); item.run() },'ghost ' + (item.danger ? 'danger' : ''),item.icon)
+      entry.setAttribute('role','menuitem')
+      entry.disabled = !!item.disabled
+      menu.append(entry)
+    }
+    menu.onkeydown = e => {
+      const step = {ArrowDown:1,ArrowUp:-1}[e.key]
+      if (!step) return
+      e.preventDefault()
+      const entries = [...menu.querySelectorAll('button:enabled')]
+      entries.at((entries.indexOf(document.activeElement) + step) % entries.length).focus()
+    }
+    menu.ontoggle = e => { if (e.newState === 'closed') menu.remove() }
+    document.body.append(menu)
+    menu.showPopover()
+    const at = btn.getBoundingClientRect(), {offsetWidth:w,offsetHeight:h} = menu
+    menu.style.left = Math.max(8,at.right - w) + 'px'
+    menu.style.top = Math.max(8,at.bottom + 4 + h > innerHeight ? at.top - h - 4 : at.bottom + 4) + 'px'
+    menu.querySelector('button:enabled')?.focus()
+  },'ellipsis-vertical','ghost')
+  btn.setAttribute('aria-haspopup','menu')
+  return btn
+}
+export const openGuide = (section = '') => chrome.tabs.create({url:chrome.runtime.getURL('guide.html' + (section && '#' + section))})
 
 // Show or clear an error inside a role="alert" element.
 export function showError(target,message = '') {

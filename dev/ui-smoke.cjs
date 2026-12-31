@@ -73,6 +73,45 @@ async function run() {
     assert.equal(stored.groups[1].enabled,true)
     assert.equal(await page.evaluate(() => window.sameDocument),true)
 
+    // The group switch controls every member. One script can wake a group that is off.
+    const enabled = async expected => {
+      let state
+      for (let i = 0; i < 40 && state !== expected; i++) {
+        if (i) await page.waitForTimeout(50)
+        const {library} = await page.evaluate(() => chrome.storage.local.get('library'))
+        state = [...library.groups,...library.scripts].map(i => +i.enabled).join('')
+      }
+      assert.equal(state,expected)
+    }
+    const flip = name => page.getByRole('switch',{name,exact:true}).click()
+    await flip('Enable Shop tools')
+    await enabled('01001')
+    await flip('Enable Shop tools')
+    await enabled('11111')
+    await flip('Enable Documentation')
+    await flip('Enable Wide layout')
+    await enabled('11111')
+    await flip('Enable Cart helper')
+    await flip('Enable Order export')
+    await enabled('01001')
+    await flip('Enable Order export')
+    await enabled('11011')
+
+    // Collapsing survives a reload.
+    await page.getByRole('button',{name:'Collapse Shop tools'}).click()
+    assert.equal(await page.locator('.script').count(),1)
+    await page.reload()
+    await page.waitForSelector('.script')
+    assert.equal(await page.locator('.script').count(),1)
+    await page.getByRole('button',{name:'Expand all groups'}).click()
+    assert.equal(await page.locator('.script').count(),3)
+    await page.getByRole('button',{name:'More actions for Shop tools'}).click()
+    await shot('menu')
+    await page.getByRole('menuitem',{name:'Move group down'}).click()
+    assert.match(await page.locator('.group strong').first().innerText(),/Documentation/)
+    await page.getByRole('button',{name:'More actions for Shop tools'}).click()
+    await page.getByRole('menuitem',{name:'Move group up'}).click()
+
     await page.fill('[type=search]','csv')
     assert.equal(await page.locator('.row:not(.group)').count(),1)
     await page.fill('[type=search]','nothing here')
@@ -91,10 +130,11 @@ async function run() {
     const gap = await page.evaluate(() => {
       const caret = document.querySelector('#editor .ace_cursor').getBoundingClientRect()
       const list = document.querySelector('.ace_autocomplete').getBoundingClientRect()
-      return [list.top - caret.bottom,caret.left - list.left,caret.left - document.querySelector('#editor .ace_content').getBoundingClientRect().left - 20]
+      return [list.top - caret.bottom,caret.left - list.left,caret.left - document.querySelector('#editor .ace_content').getBoundingClientRect().left - 20,
+        caret.top - list.bottom]
     })
     await shot('editor-dark')
-    assert.ok(Math.abs(gap[0]) < 10 && Math.abs(gap[1]) < 80 && gap[2] > 0,'Suggestions are away from the caret: ' + gap)
+    assert.ok((Math.abs(gap[0]) < 10 || Math.abs(gap[3]) < 10) && Math.abs(gap[1]) < 80 && gap[2] > 0,'Suggestions are away from the caret: ' + gap)
     await page.evaluate(() => { ace.edit('editor').completer.detach(); injexTheme.set('light') })
     await page.waitForSelector('.ace-github-light-default')
     await shot('editor-light')
@@ -128,11 +168,25 @@ async function run() {
     assert.equal(await theme(other),'light')
     assert.equal(await other.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true)
     await shot('popup-light',other)
+    assert.ok(await other.evaluate(() => [...document.querySelectorAll('.group')].every(row => {
+      const [first,...rest] = [...row.querySelectorAll('button')].map(b => b.getBoundingClientRect())
+      return rest.every(b => Math.abs(b.top+b.bottom-first.top-first.bottom) < 6)
+    })),'Popup group buttons wrap')
+    assert.equal(await other.locator('.script .tag:has-text("document-idle")').count(),0)
+    await other.getByRole('button',{name:'Expand details for Cart helper'}).click()
+    assert.equal(await other.locator('.script .tag:has-text("document-idle")').count(),1)
+    await shot('popup-one',other)
+    await other.getByRole('button',{name:'Show script details'}).click()
+    assert.equal(await other.locator('.script .tag:has-text("document-idle")').count(),3)
     await other.getByRole('radio',{name:'Dark theme'}).check()
     await shot('popup-dark',other)
     await page.setViewportSize({width:420,height:800})
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true)
     await shot('narrow-dark')
+    await page.setViewportSize({width:1000,height:900})
+    await page.goto(url('guide.html'))
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('a[href^="#"]')].filter(a => !document.querySelector(a.hash)).map(a => a.hash)),[])
+    await shot('guide')
     assert.deepEqual(errors,[])
     console.log('PASS themes, in-place switches, search, editor theme, suggestions, inline errors and confirmations')
   } finally { await ctx.close() }
