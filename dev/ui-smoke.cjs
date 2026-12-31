@@ -191,7 +191,14 @@ async function run() {
     }
     await over('https://example.org/orders/5')
     assert.match(await other.locator('.page').innerText(),/example\.org\s+1 of 2 scripts for this page are on/)
-    await other.locator('.page').getByRole('button',{name:'Turn on'}).waitFor()
+    // One script switched off on purpose is no reason to offer turning it on.
+    const turnOn = other.locator('.page').getByRole('button',{name:/^Turn on/})
+    assert.equal(await turnOn.count(),0)
+    await other.getByRole('switch',{name:'Enable Order export'}).click()
+    await other.getByText('Scripts for this page are all off').waitFor()
+    assert.equal(await turnOn.innerText(),'Turn on all 2')
+    await other.getByRole('switch',{name:'Enable Order export'}).click()
+    await turnOn.waitFor({state:'detached'})
     await shot('popup-light',other)
     await over('https://unknown.test/')
     assert.match(await other.locator('.page').innerText(),/No scripts run here yet/)

@@ -62,13 +62,13 @@ export function themePicker(labels = false) {
 }
 
 // Styled replacement for confirm(). Resolves to true only if the action is chosen.
-export function ask(title,message,action,danger = false,field) {
+export function ask(title,message,action,danger = false,field,close = 'Cancel') {
   return new Promise(resolve => {
     const dialog = el('dialog','','ask')
     const heading = el('h2',title)
     heading.id = 'askTitle'
     dialog.setAttribute('aria-labelledby',heading.id)
-    const cancel = button('Cancel',() => dialog.close())
+    const cancel = button(close,() => dialog.close())
     const accept = button(action,() => dialog.close('yes'),'accept ' + (danger ? 'destructive' : 'primary'))
     const bar = el('footer')
     bar.append(el('div','','spacer'),cancel,accept)
@@ -121,15 +121,16 @@ export function tooltip(node,title,rows) {
 // Tooltips live outside the list, so clear them before it is redrawn.
 export const clearTooltips = () => document.querySelectorAll('.tooltip').forEach(n => n.remove())
 
-// Button that opens a list of actions. Falsy items are skipped.
-export function menuButton(name,items) {
-  const btn = iconButton(name,() => {
+// Button that opens a list of actions. Falsy items are skipped. An item can explain itself with a hint.
+export function menuButton(name,items,btn = iconButton(name,null,'ellipsis-vertical','ghost')) {
+  btn.onclick = () => {
     const menu = el('div','','menu')
     menu.popover = 'auto'
     menu.setAttribute('role','menu')
     for (const item of items().filter(Boolean)) {
       const entry = button(item.text,() => { menu.hidePopover(); item.run() },'ghost ' + (item.danger ? 'danger' : ''),item.icon)
       entry.setAttribute('role','menuitem')
+      if (item.hint) entry.querySelector('.label').append(el('small',item.hint))
       entry.disabled = !!item.disabled
       menu.append(entry)
     }
@@ -147,7 +148,7 @@ export function menuButton(name,items) {
     menu.style.left = Math.max(8,at.right - w) + 'px'
     menu.style.top = Math.max(8,at.bottom + 4 + h > innerHeight ? at.top - h - 4 : at.bottom + 4) + 'px'
     menu.querySelector('button:enabled')?.focus()
-  },'ellipsis-vertical','ghost')
+  }
   btn.setAttribute('aria-haspopup','menu')
   return btn
 }

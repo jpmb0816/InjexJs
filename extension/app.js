@@ -8,12 +8,12 @@ import {loadUpdates,editUpdates,remember,prune,versions,needsReview,details} fro
 const popup = document.body.classList.contains('popup')
 const main = document.querySelector('main')
 const db = await read()
-// Pending updates by script ID, and versions that were denied.
+// Pending updates by script ID, and updates that were denied.
 const updates = new Map(), denied = new Map()
 function readUpdates(all) {
   updates.clear()
   denied.clear()
-  for (const s of db.scripts) if (all[s.id]) (all[s.id].denied ? denied : updates).set(s.id,all[s.id])
+  for (const s of db.scripts) if (all[s.id]) (all[s.id].denied || s.ignore ? denied : updates).set(s.id,all[s.id])
 }
 const failures = new Map()
 let dialogs, query = ''
@@ -109,7 +109,12 @@ toolbar.append(checkButton)
 if (!popup && db.groups.length) toolbar.append(button('Injection order',() => go('order'),'','list-ordered'))
 const foldAll = iconButton('',() => setView({collapsed:view.collapsed.length ? [] : db.groups.map(g => g.id)}),'chevrons-down-up')
 const showDetails = iconButton('',() => setView({details:!view.details,flipped:[]}),'list-collapse')
+const deniedButton = button('',() => manageDenied(),'','ban')
+deniedButton.title = 'See denied updates and remove rules'
 function paintTools() {
+  const count = db.scripts.filter(isDenied).length
+  setLabel(deniedButton,'Denied (' + count + ')')
+  deniedButton.hidden = !count
   const shut = view.collapsed.length > 0
   foldAll.replaceChildren(icon(shut ? 'chevrons-up-down' : 'chevrons-down-up'))
   foldAll.title = shut ? 'Expand all groups' : 'Collapse all groups'
@@ -120,7 +125,7 @@ function paintTools() {
     btn.hidden = !db.scripts.length
   }
 }
-toolbar.append(el('div','','spacer'),foldAll,showDetails)
+toolbar.append(deniedButton,el('div','','spacer'),foldAll,showDetails)
 if (!popup && db.scripts.length) {
   const search = el('label','','search')
   const input = el('input')
@@ -189,21 +194,82 @@ function facts(group,s) {
   const {runAt,injectInto} = runSettings(s)
   box.append(tag(runAt,'clock'))
   if (injectInto === 'content') box.append(tag('Isolated','box'))
-  if (github(s.url)) box.append(tag(s.ignore ? 'Updates ignored' : 'GitHub','git-branch'))
-  if (denied.has(s.id)) {
-    const next = denied.get(s.id)
-    box.append(tooltip(tag('Denied ' + (next.version || 'update'),'x'),'You denied this update',() => details(s,next,usesOwn(group,s))),
-      button('Undo deny',() => deny([s],false),'ghost undo','rotate-ccw'))
-  }
+  if (github(s.url)) box.append(tag('GitHub','git-branch'))
   return box
 }
 const plural = (n,word) => n + ' ' + word + (n === 1 ? '' : 's')
 const ownSites = s => usesOwn(groupOf(s),s)
 const reviewOnly = s => needsReview(s,updates.get(s.id),ownSites(s))
-async function deny(scripts,value = true) {
-  readUpdates(await editUpdates(all => { for (const s of scripts) if (all[s.id]) all[s.id].denied = value }))
-  status.textContent = value ? (scripts.length === 1 ? scripts[0].name + ' stays' : plural(scripts.length,'script') + ' stay') + ' as installed until a newer version appears' : ''
+// "Once" hides an update until the next check. "Always" is a rule that skips every update of the script.
+const always = s => !!s.ignore || !!denied.get(s.id)?.rule
+const isDenied = s => denied.has(s.id) || !!s.ignore
+async function deny(scripts,rule) {
+  if (rule && !await change(() => { for (const s of scripts) s.ignore = true })) return
+  readUpdates(await editUpdates(all => { for (const s of scripts) if (all[s.id]) Object.assign(all[s.id],{denied:true},rule && {rule:true}) }))
+  const names = scripts.length === 1 ? scripts[0].name : plural(scripts.length,'script')
+  status.textContent = rule ? 'Updates always denied for ' + names : 'Denied once for ' + names + '. The next check asks again.'
   render()
+}
+// Undo either kind. A saved update shows again right away.
+async function allow(scripts) {
+  const ids = scripts.map(s => s.id)
+  if (scripts.some(s => s.ignore) && !await change(() => { for (const s of db.scripts) if (ids.includes(s.id)) s.ignore = false })) return
+  readUpdates(await editUpdates(all => { for (const id of ids) if (all[id]) { all[id].denied = false; delete all[id].rule } }))
+  status.textContent = (ids.length === 1 ? scripts[0].name : plural(ids.length,'script')) + (ids.some(id => updates.has(id)) ? ': the update is back' : ' can get updates again')
+  render()
+  return true
+}
+const denyMenu = (text,scripts) => {
+  const btn = button(text,null,'','x')
+  btn.append(icon('chevron-down'))
+  return menuButton('',() => [
+    {text:'Deny once',hint:'Hide it now. The next check asks again.',icon:'clock',run:() => deny(scripts,false)},
+    {text:'Always deny',hint:'Skip every update of ' + (scripts.length === 1 ? 'this script' : 'these ' + scripts.length + ' scripts') + ' until you remove the rule.',icon:'ban',run:() => deny(scripts,true)}
+  ],btn)
+}
+const deniedTag = s => {
+  const rule = always(s), next = denied.get(s.id)
+  return tooltip(tag(rule ? 'Always denied' : 'Denied once',rule ? 'ban' : 'clock',rule ? 'blocked' : 'custom'),
+    rule ? 'Every update is skipped' : 'This update is hidden for now',() => [
+      ['Until',rule ? 'You remove the rule' : 'The next update check'],...(next ? details(s,next,ownSites(s)) : [])])
+}
+const allowText = s => always(s) ? 'Remove rule' : 'Show now'
+// Shown on the script itself, so its state is clear without opening anything.
+function deniedBar(s) {
+  const bar = el('div','','update-bar denied-bar'), undo = button(allowText(s),() => allow([s]),'','rotate-ccw')
+  undo.setAttribute('aria-label',allowText(s) + ' for ' + s.name)
+  bar.append(deniedTag(s),el('small',popup ? (always(s) ? 'Until removed' : 'Until next check') : always(s) ? 'Every update is skipped until you remove the rule' : 'Asks again at the next check'),el('div','','spacer'),undo)
+  return bar
+}
+// Every denied update and rule in one place.
+async function manageDenied() {
+  const field = el('div'), all = () => db.scripts.filter(isDenied)
+  const draw = () => {
+    field.replaceChildren()
+    for (const [title,text,scripts] of [
+      ['Denied once','Hidden until the next update check.',all().filter(s => !always(s))],
+      ['Always denied','Rules that skip every update until you remove them.',all().filter(always)]
+    ]) {
+      if (!scripts.length) continue
+      const box = el('section','','choices')
+      for (const s of scripts) {
+        const row = el('div','','line'), info = el('div','','grow'), next = denied.get(s.id)
+        info.append(el('strong',s.name),el('p',next ? versions(s,next) : (s.version ? 'v' + s.version.replace(/^v/i,'') + ' · ' : '') + 'no update found yet'))
+        const undo = button(allowText(s),async () => {
+          await allow([s])
+          if (all().length) draw()
+          else field.closest('dialog').close()
+        },'','rotate-ccw')
+        undo.setAttribute('aria-label',allowText(s) + ' for ' + s.name)
+        row.append(icon(always(s) ? 'ban' : 'clock'),info,undo)
+        box.append(row)
+      }
+      field.append(el('h3',title),el('p',text),box)
+    }
+  }
+  draw()
+  if (await ask('Denied updates','Your installed versions stay as they are.','Remove all',false,field,'Close')) await allow(all())
+  else render()
 }
 // Install saved updates. Edited scripts are always confirmed first.
 async function accept(scripts,choose = false) {
@@ -232,7 +298,7 @@ function updateBar(s) {
   const next = updates.get(s.id), bar = el('div','','update-bar'), held = reviewOnly(s)
   bar.append(pill(versions(s,next),s.name + ' has an update',() => details(s,next,ownSites(s))),el('div','','spacer'),
     button('Review',() => go('update/' + s.id),'update','eye'),
-    button('Deny',() => deny([s]),'','x'))
+    denyMenu('Deny',[s]))
   if (!held) bar.append(button('Accept',() => accept([s]),'primary','check'))
   for (const b of bar.querySelectorAll('button')) b.setAttribute('aria-label',b.textContent + ' update for ' + s.name)
   return bar
@@ -241,7 +307,7 @@ function groupUpdates(group,scripts) {
   const bar = el('div','','update-bar group-updates')
   bar.append(pill(plural(scripts.length,'update'),'Updates in ' + group.name,() => scripts.map(s =>
     [s.name,versions(s,updates.get(s.id)) + (s.custom ? ' · edited by you' : '') + (reviewOnly(s) ? ' · needs review' : '')])),
-    el('div','','spacer'),button('Deny all',() => deny(scripts),'','x'),button('Accept all',() => accept(scripts),'primary','check'))
+    el('div','','spacer'),denyMenu('Deny all',scripts),button('Accept all',() => accept(scripts),'primary','check'))
   return bar
 }
 function scriptRow(group,s) {
@@ -273,7 +339,7 @@ function scriptRow(group,s) {
   if (updates.has(s.id)) {
     item.classList.add('has-update')
     item.append(updateBar(s))
-  }
+  } else if (isDenied(s)) item.append(deniedBar(s))
   return item
 }
 async function reloadTabs(scripts,name) {
@@ -381,7 +447,8 @@ function pageCard() {
   info.append(text)
   card.append(icon('globe'),info)
   if (!here.length) card.append(button('Add script here',() => go('site/' + page.hostname),'','plus'))
-  if (off.length) card.append(button('Turn on',() => change(() => off.forEach(s => switchScript(db,s,true))),'','power'))
+  // Scripts that are off beside running ones were switched off on purpose.
+  if (off.length && !on.length) card.append(button(off.length === 1 ? 'Turn on' : 'Turn on all ' + off.length,() => change(() => off.forEach(s => switchScript(db,s,true))),'','power'))
   if (here.length) card.append(iconButton('Reload this page to apply changes',() => chrome.tabs.reload(tab.id),'rotate-ccw','ghost'))
   list.append(card)
 }
@@ -392,10 +459,10 @@ function importedCard() {
   const scripts = db.scripts.filter(s => notice.ids.includes(s.id))
   if (!scripts.length) return
   // Updating never changes which scripts are on, so only offer that after an import.
-  const off = notice.updated ? [] : scripts.filter(s => !s.enabled || !groupOf(s).enabled)
+  const idle = scripts.filter(s => !s.enabled || !groupOf(s).enabled), off = notice.updated || idle.length < scripts.length ? [] : idle
   const card = el('section','','row imported'), info = el('div','','grow')
   info.append(el('strong',plural(scripts.length,'script') + (notice.updated ? ' updated' : ' imported')),
-    el('p',notice.updated ? 'Reload the website to use the new code. The old code is in Versions.' : off.length ? 'Next: turn them on. You can read the code first with Edit.' : 'They are on. Reload the website to see them work.'))
+    el('p',notice.updated ? 'Reload the website to use the new code. The old code is in Versions.' : off.length ? 'Next: turn them on. You can read the code first with Edit.' : (idle.length ? scripts.length - idle.length + ' of ' + scripts.length + ' are on.' : 'They are on.') + ' Reload the website to see them work.'))
   card.append(icon('circle-check'),info)
   if (off.length) card.append(button('Turn on ' + (off.length === 1 ? 'the script' : 'all ' + off.length),() => change(() => off.forEach(s => switchScript(db,s,true))),'primary','power'))
   else card.append(button('Reload matching tabs',() => reloadTabs(scripts,'these scripts'),'primary','rotate-ccw'))
@@ -463,19 +530,24 @@ function draw() {
     empty('search','No matches','Try a different script name, group or site.')
   }
 }
+// One ticked script in a list of updates.
+function choice(box,s,next) {
+  const label = el('label','','line'), input = el('input'), info = el('div','','grow')
+  input.type = 'checkbox'
+  input.checked = true
+  input.value = s.id
+  info.append(el('strong',s.name),el('p',versions(s,next)))
+  label.append(input,info)
+  box.append(label)
+  return {input,info}
+}
 // Let people pick from a list of updates. Resolves to the chosen IDs, or null if cancelled.
 async function chooseUpdates(scripts,held) {
   const field = el('div'), box = el('section','','choices'), boxes = []
   for (const s of scripts) {
-    const label = el('label','','line'), input = el('input'), info = el('div','','grow')
-    input.type = 'checkbox'
-    input.checked = true
-    input.value = s.id
+    const {input,info} = choice(box,s,updates.get(s.id))
     boxes.push(input)
-    info.append(el('strong',s.name),el('p',versions(s,updates.get(s.id))))
     if (s.custom) info.append(tag('You edited this script. Your code will be replaced','pencil','custom'))
-    label.append(input,info)
-    box.append(label)
   }
   field.append(box)
   const skipped = [...held.map(s => [s,reviewOnly(s)]),...[...failures].map(([id,why]) => [db.scripts.find(s => s.id === id),why])].filter(([s]) => s)
@@ -493,7 +565,7 @@ async function chooseUpdates(scripts,held) {
 async function check(single,scripts,install = !!scripts) {
   if (checking) return
   checking = true
-  const eligible = (scripts || (single ? [single] : db.scripts)).filter(s => github(s.url) && !s.ignore)
+  const scope = (scripts || (single ? [single] : db.scripts)).filter(s => github(s.url)), eligible = scope.filter(s => !s.ignore)
   const ids = new Set(eligible.map(s => s.id))
   failures.clear()
   showError(error)
@@ -527,9 +599,9 @@ async function check(single,scripts,install = !!scripts) {
   readUpdates(await loadUpdates())
   checking = false
   progress.hidden = true
-  const ready = db.scripts.filter(s => ids.has(s.id) && updates.has(s.id)), skipped = [...ids].filter(id => denied.has(id)).length
+  const ready = db.scripts.filter(s => ids.has(s.id) && updates.has(s.id)), skipped = scope.length - eligible.length
   status.textContent = signal.aborted ? 'Cancelled · checked ' + progress.value + ' of ' + eligible.length :
-    eligible.length ? (single ? single.name + ' · ' : '') + plural(ready.length,'update') + ' · ' + failures.size + ' failed' + (skipped ? ' · ' + skipped + ' denied earlier' : '') : 'No GitHub scripts to check'
+    eligible.length ? (single ? single.name + ' · ' : '') + plural(ready.length,'update') + ' · ' + failures.size + ' failed' + (skipped ? ' · ' + skipped + ' always denied' : '') : 'No GitHub scripts to check'
   setLabel(checkButton,'Check updates')
   checkButton.classList.remove('busy')
   checkButton.onclick = () => check()

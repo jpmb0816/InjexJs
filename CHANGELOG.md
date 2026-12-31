@@ -1,5 +1,24 @@
 ﻿# InjexJs release history
 
+## [v1.4.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.4.0) · December 31, 2026
+
+- Choose **Deny once** to hide an update until the next check, or **Always deny** to skip every update of a script until you remove the rule. This replaces **Ignore future GitHub updates**, and scripts that used it keep their setting.
+- See on each script whether it is denied once or always, by color, icon and text.
+- Offer **Turn on** for the current page or an import only when all of its scripts are off, not after you switch one off.
+- Undo denials from the script, or manage them all from the new **Denied** list in the popup and library.
+
+### Upgrade
+
+Run the new **InjexJs-Setup.exe** in place, or replace the files in your existing extension folder with those from **InjexJs.zip**. Click **Reload** on the InjexJs card in `chrome://extensions`, then reload open website tabs. Keep the same folder to retain your library and keys. Reloading locks the key vault.
+
+- Updates denied in v1.3.0 count as **Denied once**, so the next check offers them again. Choose **Always deny** to keep skipping them.
+
+For a first installation, follow the [guide for this version](https://github.com/jpmb0816/InjexJs/blob/v1.4.0/README.md).
+
+### Limits
+
+Only top-level HTTP and HTTPS pages are targeted. `@exclude`, `@require`, `@grant GM_...` and `@reload-on-disable` are not supported. The library is local to the Chrome profile. There is no scheduled update task. The Windows installer is unsigned. SHA256SUMS.txt lists the hashes of both downloads.
+
 ## [v1.3.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.3.0) · December 31, 2026
 
 - Accept or deny each update, or all updates in a group. Updates stay marked on their scripts, even after closing the popup, until you decide.

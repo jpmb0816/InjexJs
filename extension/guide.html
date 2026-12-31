@@ -124,7 +124,7 @@
 <p>Check the name, group and URL patterns, then switch on <strong>Run on matching pages</strong> and save.</p>
 </div>
 </details>
-<details class="topic" id="update" data-kind="update" data-keys="accept deny decline skip reject indicator mark badge number tooltip new version upgrade check review install restore back undo versions ignore latest automatic auto">
+<details class="topic" id="update" data-kind="update" data-keys="denied list clear delete bring back undo once permanently permanent always never rule rules block stop accept deny decline skip reject indicator mark badge number tooltip new version upgrade check review install restore back undo versions ignore latest automatic auto">
 <summary>Update my scripts</summary>
 <div class="body">
 <p><a class="button primary" href="library.html">Open library</a></p>
@@ -140,14 +140,16 @@
 <tr><th>Button</th><th>What it does</th></tr>
 <tr><td><strong>Review</strong></td><td>Shows the new code before you decide</td></tr>
 <tr><td><strong>Accept</strong></td><td>Installs exactly the update that was found. If you edited the script, InjexJs asks first.</td></tr>
-<tr><td><strong>Deny</strong></td><td>Keeps your version and hides this update. A newer version asks again. To change your mind, open the script's details and select <strong>Undo deny</strong>.</td></tr>
+<tr><td><strong>Deny</strong> → <strong>Deny once</strong></td><td>Hides the update for now. The next check asks again. The script shows a yellow <em>Denied once</em> label, and <strong>Show now</strong> brings the update back early.</td></tr>
+<tr><td><strong>Deny</strong> → <strong>Always deny</strong></td><td>Adds a rule that skips every update of the script. The script shows a red <em>Always denied</em> label until you select <strong>Remove rule</strong>.</td></tr>
+<tr><td><strong>Denied (2)</strong></td><td>At the top of the popup and library when something is denied. Lists both kinds, so you can undo one or select <strong>Remove all</strong>.</td></tr>
 <tr><td><strong>Check &amp; update</strong></td><td>On a repository card. Checks its scripts, then lets you tick the updates to install.</td></tr>
 </table>
 <ul>
 <li>A numbered script updates only when <code>@version</code> goes up, for example from 43 to 44. In an imported repository, a file without a numeric version updates when its content changes.</li>
 <li>The previous code is always kept in <strong>Versions</strong>, where you can restore it.</li>
 <li>If an update changes the sites a script runs on, there is no <strong>Accept</strong> button. Select <strong>Review</strong> to approve the new sites.</li>
-<li>To never hear about updates for a script, edit it and switch on <strong>Ignore future GitHub updates</strong>.</li>
+<li>You can also add or remove the rule while editing a script, with <strong>Always deny GitHub updates</strong>.</li>
 </ul>
 </div>
 </details>

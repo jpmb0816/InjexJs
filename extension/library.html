@@ -101,9 +101,9 @@
 <div id="details"></div>
 <div id="ignored" class="notice" hidden></div>
 <label class="line"><input type="checkbox" name="enabled">Run on matching pages</label>
-<label class="line" id="ignore"><input type="checkbox" name="ignore">Ignore future GitHub updates</label>
+<label class="line" id="ignore"><input type="checkbox" name="ignore">Always deny GitHub updates</label>
 <div class="error" role="alert"></div>
-<footer><button type="button" class="danger" data-icon="trash-2">Delete script</button><div class="spacer"></div><button type="button" class="cancel">Cancel</button><button type="button" id="skipUpdate" data-icon="x" hidden>Deny update</button><button class="primary" data-icon="save">Save script</button></footer>
+<footer><button type="button" class="danger" data-icon="trash-2">Delete script</button><div class="spacer"></div><button type="button" class="cancel">Cancel</button><button type="button" id="blockUpdate" data-icon="ban" title="Skip every update of this script until you remove the rule" hidden>Always deny</button><button type="button" id="skipUpdate" data-icon="clock" title="Hide this update. The next check asks again" hidden>Deny once</button><button class="primary" data-icon="save">Save script</button></footer>
 </form></dialog>
 <script src="ace/ace.js"></script><script src="ace/mode-javascript.js"></script>
 <script src="ace/theme-github_light_default.js"></script><script src="ace/theme-tomorrow_night.js"></script><script src="ace/ext-language_tools.js"></script>

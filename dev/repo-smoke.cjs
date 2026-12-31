@@ -126,17 +126,79 @@ async function run() {
     await page.keyboard.press('Escape')
     await tip.waitFor({state:'detached'})
 
-    // Deny one. The open popup follows. Checking again does not bring it back.
-    await row('sub/a.user.js').getByRole('button',{name:'Deny'}).click()
-    await marked.nth(2).waitFor({state:'detached'})
+    // The label shows the state without opening details. The file set to skip updates has one from the start.
+    const deny = async (where,choice) => {
+      await where.getByRole('button',{name:/^Deny/}).click()
+      await page.getByRole('menuitem',{name:choice}).click()
+    }
+    const saved = () => page.evaluate(async () => (await chrome.storage.local.get(['library','updates'])))
+    const state = async id => { const {library,updates} = await saved(); return [!!library.scripts[id].ignore,!!updates[library.scripts[id].id]?.denied] }
+    const deniedButton = page.getByRole('button',{name:/^Denied \(/})
+    await row('tool.js').getByText('Always denied').waitFor()
+    assert.equal(await deniedButton.innerText(),'Denied (1)')
+
+    // Deny once. The open popup follows, and only the next check asks again.
+    await row('sub/a.user.js').getByRole('button',{name:/^Deny/}).click()
+    if (process.env.SHOTS) await page.screenshot({path:path.join(process.env.SHOTS,'deny-menu.png')})
+    await page.getByRole('menuitem',{name:'Deny once'}).click()
+    await row('sub/a.user.js').getByText('Denied once').waitFor()
     await popup.locator('.has-update').nth(2).waitFor({state:'detached'})
+    await popup.getByText('Denied once').waitFor()
     await badge('2')
-    await popup.close()
+    assert.deepEqual(await state(1),[false,true])
+    await page.reload()
+    await row('sub/a.user.js').getByText('Asks again at the next check').waitFor()
+    assert.equal(await marked.count(),2)
+    await row('sub/a.user.js').getByRole('button',{name:'Show now'}).click()
+    await marked.nth(2).waitFor()
+    await deny(row('sub/a.user.js'),'Deny once')
+    await marked.nth(2).waitFor({state:'detached'})
     assert.equal(requests.length,checks)
+
+    // Always deny. Checks skip the script until the rule is removed.
+    await deny(row('other.js'),'Always deny')
+    await row('other.js').getByText('Always denied').waitFor()
+    assert.deepEqual(await state(2),[true,true])
+    await badge('1')
+    // The popup was open during the change and has no newer library, yet shows the rule.
+    await popup.locator('.script',{hasText:'other.js'}).getByText('Always denied').waitFor()
+    await popup.close()
     await click('Check updates')
-    await page.getByText('2 updates · 0 failed · 1 denied earlier').waitFor()
-    await row('sub/a.user.js').getByText('Denied 2').waitFor()
-    await click('Undo deny')
+    await page.getByText('2 updates · 0 failed · 2 always denied').waitFor()
+    assert.equal(requests.length,checks+2)
+    await row('sub/a.user.js').locator('.pending').waitFor()
+    assert.equal(await row('other.js').locator('.pending').count(),0)
+    await deny(row('sub/a.user.js'),'Deny once')
+    await page.getByRole('button',{name:'Denied (3)'}).waitFor()
+
+    // One list for both kinds. It fits the popup.
+    const small = await ctx.newPage()
+    await small.setViewportSize({width:410,height:600})
+    await small.goto(new URL('popup.html',worker.url()).href)
+    await small.locator('.denied-bar').nth(2).waitFor()
+    if (process.env.SHOTS) await small.screenshot({path:path.join(process.env.SHOTS,'popup-denied-rows.png')})
+    assert.ok(await small.evaluate(() => [...document.querySelectorAll('.script .update-bar')].every(bar => {
+      const parts = [...bar.querySelectorAll('.tag,.pending,small:not(.tag),button')].map(n => n.getBoundingClientRect())
+      return parts.every(r => r.right <= innerWidth && Math.abs(r.top+r.bottom-parts[0].top-parts[0].bottom) < 8)
+    })),'Update bars wrap in the popup')
+    await small.getByRole('button',{name:'Denied (3)'}).click()
+    await small.locator('.choices .line').nth(2).waitFor()
+    if (process.env.SHOTS) await small.screenshot({path:path.join(process.env.SHOTS,'popup-denied.png')})
+    assert.ok(await small.evaluate(() => [...document.querySelectorAll('.ask button')].every(b => {
+      const r = b.getBoundingClientRect()
+      return r.right <= innerWidth && r.bottom <= innerHeight
+    })),'Denied actions do not fit in the popup')
+    await small.close()
+    await page.bringToFront()
+    await deniedButton.click()
+    const dialog = page.locator('dialog.ask')
+    await dialog.getByRole('button',{name:'Remove rule for other.js'}).click()
+    await dialog.locator('.line').nth(2).waitFor({state:'detached'})
+    assert.deepEqual(await state(2),[false,false])
+    await dialog.getByRole('button',{name:'Close'}).click()
+    // The update found before the rule is back at once.
+    await row('other.js').locator('.pending').waitFor()
+    await row('sub/a.user.js').getByRole('button',{name:'Show now'}).click()
     await marked.nth(2).waitFor()
 
     // Accept one, with no download and no page reload.
@@ -146,8 +208,24 @@ async function run() {
     assert.deepEqual((await read()).map(s=>s.version),['2','1','','1'])
     assert.equal(requests.length,seen)
 
-    // Deny everything in the group. A newer version asks again.
-    await click('Deny all')
+    // Deny everything in the group for good, remove all rules, then deny once until the next check.
+    await deny(page.locator('.group-updates'),'Always deny')
+    await marked.first().waitFor({state:'detached'})
+    await badge('')
+    await page.getByRole('button',{name:'Denied (3)'}).click()
+    await click('Remove all')
+    await marked.nth(1).waitFor()
+    assert.equal(await deniedButton.isVisible(),false)
+    await badge('2')
+    assert.ok((await read()).every(s => !s.ignore))
+    await page.evaluate(async () => {
+      const {library} = await chrome.storage.local.get('library')
+      library.scripts[3].ignore = true
+      const result = await chrome.runtime.sendMessage({library})
+      if (!result.ok) throw Error(result.error)
+    })
+    await page.reload()
+    await deny(page.locator('.group-updates'),'Deny once')
     await marked.first().waitFor({state:'detached'})
     await badge('')
     version = 3

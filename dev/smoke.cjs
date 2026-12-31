@@ -91,7 +91,7 @@ async function run() {
     await page.uncheck('[name=inherit]')
     await page.fill('#scriptForm textarea[name=sites]','https://example.com/shop/*')
     await page.click('#scriptForm .primary')
-    await page.waitForSelector('text=Updates ignored')
+    await page.waitForSelector('text=Always denied')
     await site.reload()
     assert.equal(await site.evaluate(() => window.testInjexJs),undefined)
     await site.goto('https://example.com/shop/cart')

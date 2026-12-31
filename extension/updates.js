@@ -15,18 +15,25 @@ export function editUpdates(edit) {
   })
 }
 const same = (a,b) => a.version || b.version ? a.version === b.version : a.sourceHash === b.sourceHash
-// Checking again keeps a denied version denied. A newer one asks again.
+// A script can be denied in two ways. "Once" is record.denied and lasts until the next check.
+// "Always" is script.ignore, a rule that lasts until it is removed. record.rule mirrors it, so
+// other open pages and the toolbar count agree.
 export function remember(all,id,next) {
   const old = all[id]
-  all[id] = {...next,found:old && same(old,next) ? old.found : Date.now(),denied:!!old?.denied && same(old,next)}
+  all[id] = {...next,found:old && same(old,next) ? old.found : Date.now(),denied:false}
 }
 export function current(script,next) {
-  try { return !!next && !!script && !script.ignore && available(script,next) } catch { return false }
+  try { return !!next && !!script && available(script,next) } catch { return false }
 }
-// Drop records for scripts that were updated, deleted or ignored since.
+// Drop records for scripts that were updated or deleted since, and follow rules changed in the editor.
 export function prune(all,scripts) {
   const byId = new Map(scripts.map(s => [s.id,s]))
-  for (const id of Object.keys(all)) if (!current(byId.get(id),all[id])) delete all[id]
+  for (const id of Object.keys(all)) {
+    const script = byId.get(id), next = all[id]
+    if (!current(script,next)) delete all[id]
+    else if (script.ignore) next.denied = next.rule = true
+    else if (next.rule) { next.denied = false; delete next.rule }
+  }
 }
 export const versions = (script,next) => script.version || next.version ?
   (script.version || 'No version') + ' → ' + (next.version || 'No version') : 'New content'

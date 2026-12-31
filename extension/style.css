@@ -147,6 +147,17 @@ main:not(.settings) .row .icon-only:not(.fold){width:28px}
 .imported>.icon{color:var(--success)}
 
 .script{flex-wrap:wrap}
+.menu button{height:auto}
+.menu .label{text-align:left}
+.menu .label small{display:block;max-width:250px;margin-top:1px;font-size:11.5px;font-weight:400;line-height:1.35;color:var(--muted);white-space:normal;text-align:left}
+.tag.blocked{background:var(--danger-soft);color:var(--danger)}
+.denied-bar .tag{margin:0;font-weight:600;cursor:help}
+.denied-bar>small{font-size:12px;color:var(--muted)}
+.ask h3{margin:0;font-size:13.5px}
+.ask div>h3+p{margin:2px 0 8px;font-size:12.5px}
+.choices>.line{padding:8px 12px;gap:10px}
+.choices>.line+.line{border-top:1px solid var(--border)}
+.choices .line>.icon{color:var(--muted)}
 .has-update{box-shadow:inset 3px 0 var(--success)}
 .update-bar{flex:0 0 100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:0 0 3px 62px}
 .group-updates{padding:5px 12px;background:var(--success-soft);border-top:1px solid var(--success-border)}
@@ -282,7 +293,14 @@ details label{margin-top:8px}
 .popup .script{flex-wrap:wrap;row-gap:0}
 .popup .update-bar{padding:0 0 4px 61px;gap:5px}
 .popup .script .update-bar button{margin:0;min-height:26px;padding:2px 9px;font-size:12px}
-.popup .script .update-bar button .icon{display:none}
+.popup .script .update-bar{flex-wrap:nowrap;gap:4px}
+.popup .script .update-bar>*{flex:none}
+.popup .script .update-bar>.spacer{flex:1 1 0}
+.popup .script .update-bar>.pending,.popup .denied-bar>small:not(.tag){flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.popup .script .update-bar>.pending{padding-inline:7px}
+.popup .script .update-bar button{gap:3px;padding-inline:8px}
+.popup .script .update-bar button .icon:first-child{display:none}
+.popup .script .update-bar button .icon{width:13px;height:13px}
 .popup .script .update-bar .pending{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .popup .group-updates{padding:4px 8px 4px 14px}
 .popup .script>.grow{flex:1 1 0}

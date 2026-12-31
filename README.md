@@ -1,18 +1,18 @@
 # InjexJs
 
-**Version 1.3.0** · Released December 31, 2026 · Chrome 120+
+**Version 1.4.0** · Released December 31, 2026 · Chrome 120+
 
 InjexJs runs your JavaScript on websites you choose. Group scripts by site, edit them locally, review individual updates or update an imported GitHub repository together. The extension runs without a remote service or a scheduled updater.
 
-[Download v1.3.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.3.0) · [Release history](CHANGELOG.md) · [Developer guide](DEVELOPMENT.md)
+[Download v1.4.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.4.0) · [Release history](CHANGELOG.md) · [Developer guide](DEVELOPMENT.md)
 
 | Choose | Download | Next step |
 | --- | --- | --- |
-| Windows setup | [InjexJs-Setup.exe](https://github.com/jpmb0816/InjexJs/releases/download/v1.3.0/InjexJs-Setup.exe) | Run setup, then finish in Chrome |
-| Manual install | [InjexJs.zip](https://github.com/jpmb0816/InjexJs/releases/download/v1.3.0/InjexJs.zip) | Extract the archive and load the extension folder |
-| Edit the extension | [Source code](https://github.com/jpmb0816/InjexJs/tree/v1.3.0) | Follow the developer guide |
+| Windows setup | [InjexJs-Setup.exe](https://github.com/jpmb0816/InjexJs/releases/download/v1.4.0/InjexJs-Setup.exe) | Run setup, then finish in Chrome |
+| Manual install | [InjexJs.zip](https://github.com/jpmb0816/InjexJs/releases/download/v1.4.0/InjexJs.zip) | Extract the archive and load the extension folder |
+| Edit the extension | [Source code](https://github.com/jpmb0816/InjexJs/tree/v1.4.0) | Follow the developer guide |
 
-The Windows installer is unsigned. Compare the SHA-256 of your download with [SHA256SUMS.txt](https://github.com/jpmb0816/InjexJs/releases/download/v1.3.0/SHA256SUMS.txt). In PowerShell run `Get-FileHash .\InjexJs-Setup.exe -Algorithm SHA256` from your downloads folder. Substitute InjexJs.zip for the manual package.
+The Windows installer is unsigned. Compare the SHA-256 of your download with [SHA256SUMS.txt](https://github.com/jpmb0816/InjexJs/releases/download/v1.4.0/SHA256SUMS.txt). In PowerShell run `Get-FileHash .\InjexJs-Setup.exe -Algorithm SHA256` from your downloads folder. Substitute InjexJs.zip for the manual package.
 
 Your previous Script Injector library is separate. Disable duplicate scripts if you use both.
 
@@ -137,7 +137,7 @@ Backups use local Chrome storage. If space runs low, download and delete older c
 After importing:
 
 - **Check & update** on the repository card finds updates across groups, including scripts that are off. It lists the old and new versions and marks scripts you edited. Clear any you don't want, then choose **Install selected**. Nothing is installed before that, and the previous code is backed up. It skips a script whose `@match` lines changed or that dropped `@storage local`. Use **Check** and **Review** for those.
-- **Check** beside one script looks for its update and marks it without installing it. **Ignore future GitHub updates** excludes a script.
+- **Check** beside one script looks for its update and marks it without installing it. **Always deny GitHub updates** in Edit excludes a script.
 - **Add files** rescans the branch. Removed or renamed files stay installed. Failed checks leave a script unchanged.
 - Files named by `@depends` and `@id` load before the files that need them. Check **Injection order** when combining them with existing scripts.
 - Keep **Connect scripts I already have to their GitHub file** selected to preserve the code, IDs, URL patterns and stored data of matching local scripts in the destination group.
@@ -164,7 +164,7 @@ The vault stores encrypted tokens in local extension storage using AES-256-GCM w
 
 Increment @version with each release. Integers and dotted numbers such as 1.10.0 are supported. Update @released and @changelog too. Single GitHub file imports require a numeric @version. Repository imports track content changes for files without numeric versions. Once a numeric version is installed, only higher versions qualify. The header must precede the code. The editor shows author, homepage, date, license and changelog when supplied.
 
-InjexJs only checks GitHub when you ask it to. Opening the popup or library never starts a check, and no timer runs. **Check updates** works in both views. The progress bar tracks completed checks. **Cancel check** stops outstanding requests and keeps completed results. You can also cancel a pending import or update review. A check downloads the file to read its header. Scripts with an update are marked until you decide, even after the popup closes. Point at the mark for versions, changelog, release date, new sites and local edits. **Accept** installs exactly the update that was found, after backing up the previous version and with an extra confirmation for customized copies. **Deny** hides it until a newer version appears, and **Undo deny** in the script's details brings it back. **Accept all** and **Deny all** decide for a whole group. **Review** shows the code first and is required when an update changes where a script runs or drops local storage. Group, enabled state and hand-edited URL patterns stay intact. Editing the local @version does not change the installed GitHub version used for comparison. Select **Ignore future GitHub updates** in Edit to skip a script until you clear that option. Local files and other HTTPS imports are one-time copies.
+InjexJs only checks GitHub when you ask it to. Opening the popup or library never starts a check, and no timer runs. **Check updates** works in both views. The progress bar tracks completed checks. **Cancel check** stops outstanding requests and keeps completed results. You can also cancel a pending import or update review. A check downloads the file to read its header. Scripts with an update are marked until you decide, even after the popup closes. Point at the mark for versions, changelog, release date, new sites and local edits. **Accept** installs exactly the update that was found, after backing up the previous version and with an extra confirmation for customized copies. **Deny** offers two choices. **Deny once** hides the update until the next check. **Always deny** adds a rule that skips every update of the script until you select **Remove rule**. Colored labels on the script show which one applies, and **Denied (N)** at the top of the popup and library lists both. **Accept all** and **Deny all** decide for a whole group. **Review** shows the code first and is required when an update changes where a script runs or drops local storage. Group, enabled state and hand-edited URL patterns stay intact. Editing the local @version does not change the installed GitHub version used for comparison. Local files and other HTTPS imports are one-time copies.
 
 ## Troubleshooting
 

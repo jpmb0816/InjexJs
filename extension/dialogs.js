@@ -319,10 +319,17 @@ export function setup(db,save,notify) {
       if (file) importCode('',file)
       event.target.value = ''
     }
-    byId('skipUpdate').hidden = !incoming
+    byId('skipUpdate').hidden = byId('blockUpdate').hidden = !incoming
+    const denyUpdate = rule => editUpdates(all => { all[old.id] = {code:update.code,version:update.version,sourceHash:update.sourceHash,found:update.found || Date.now(),denied:true,...(rule && {rule})} })
     byId('skipUpdate').onclick = async () => {
-      await editUpdates(all => { all[old.id] = {code:update.code,version:update.version,sourceHash:update.sourceHash,found:update.found || Date.now(),denied:true} })
+      await denyUpdate(false)
       byId('scriptDialog').close()
+    }
+    byId('blockUpdate').onclick = async () => {
+      try {
+        await denyUpdate(true)
+        await save({...db,scripts:db.scripts.map(s => s === old ? {...s,ignore:true} : s)},'Updates always denied for ' + old.name)
+      } catch(e) { await denyUpdate(false); fail(scriptForm,e.message) }
     }
     setLabel(scriptForm.querySelector('.primary'),incoming ? 'Install update' : 'Save script')
     const heading = incoming ? 'Review update · ' + (old.version || 'Installed') + ' → ' + (metadata(incoming).version || 'Latest') :
