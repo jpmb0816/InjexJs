@@ -1,12 +1,15 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><title>Script library · InjexJs</title>
+<meta name="viewport" content="width=device-width">
+<link rel="icon" href="icons/icon32.png">
+<script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <body>
 <main></main>
 <dialog id="manage"></dialog>
 <dialog id="repoDialog">
 <form id="repoForm">
-<h2>Import GitHub repository</h2>
+<div class="head"><h2>Import GitHub repository</h2><button type="button" class="icon-only close" aria-label="Close" title="Close" data-icon="x"></button></div>
 <div class="grid">
 <label>Repository<input name="source" required placeholder="owner/repository or GitHub URL"></label>
 <label>Branch<input name="branch" placeholder="Default branch"></label>
@@ -16,33 +19,34 @@
 <small>For private repositories, save and unlock a key in Settings first.</small>
 <label id="repoSites">New group URL patterns<textarea name="sites" rows="2" placeholder="https://example.com/*"></textarea></label>
 <div id="repoPreview" hidden>
-<div class="line"><label class="line"><input type="checkbox" name="all">Select all</label><span></span><small id="repoCount"></small></div>
+<div class="line"><label class="line"><input type="checkbox" name="all">Select all</label><div class="spacer"></div><small id="repoCount"></small></div>
 <section id="repoFiles"></section>
 <label class="line"><input type="checkbox" name="link" checked>Link matching local @id entries and keep their installed code</label>
 <label class="line"><input type="checkbox" name="runNew">Run new scripts on the group's URLs</label>
 <small>Check &amp; update installs newer copies of imported files and backs up the previous code. Only import repositories you trust.</small>
 </div>
 <div id="repoStatus" role="status"></div>
-<footer><button type="button" id="repoScan">Scan repository</button><span></span><button type="button" id="repoCancel">Cancel</button><button class="primary" disabled>Import selected</button></footer>
+<footer><button type="button" id="repoScan" data-icon="scan-search">Scan repository</button><div class="spacer"></div><button type="button" id="repoCancel">Cancel</button><button class="primary" data-icon="download" disabled>Import selected</button></footer>
 </form>
 </dialog>
-<dialog id="reviewProgress"><h2>Loading update…</h2><progress></progress><button>Cancel</button></dialog>
+<dialog id="reviewProgress"><h2>Loading update…</h2><progress></progress><footer><div class="spacer"></div><button>Cancel</button></footer></dialog>
 <dialog id="groupDialog">
 <form id="groupForm">
-<h2>Group</h2>
+<div class="head"><h2>Group</h2><button type="button" class="icon-only close" aria-label="Close" title="Close" data-icon="x"></button></div>
 <label>Name<input name="title" required placeholder="My sites"></label>
 <label>Description<input name="about" placeholder="What this group does"></label>
 <label>URL patterns · one per line<textarea name="sites" required rows="4" placeholder="*.example.com&#10;https://example.org/orders/*"></textarea></label>
-<footer><button type="button" class="danger">Delete group</button><span></span><button type="button" class="cancel">Cancel</button><button class="primary">Save group</button></footer>
+<div class="error" role="alert"></div>
+<footer><button type="button" class="danger" data-icon="trash-2">Delete group</button><div class="spacer"></div><button type="button" class="cancel">Cancel</button><button class="primary" data-icon="save">Save group</button></footer>
 </form></dialog>
 <dialog id="scriptDialog">
 <form id="scriptForm">
-<h2>Script</h2>
+<div class="head"><h2>Script</h2><button type="button" class="icon-only close" aria-label="Close" title="Close" data-icon="x"></button></div>
 <div id="warning" class="notice" hidden></div>
 <div id="imports" class="line">
 <input name="url" type="url" placeholder="Paste a GitHub file or direct HTTPS link" aria-label="Script URL">
-<button type="button" id="load">Load URL</button>
-<button type="button" id="local">Open file</button>
+<button type="button" id="load" data-icon="link">Load URL</button>
+<button type="button" id="local" data-icon="file-up">Open file</button>
 <input type="file" accept=".js,.txt" hidden id="file">
 </div>
 <progress hidden id="loading"></progress>
@@ -62,13 +66,14 @@
 <label class="line"><input type="checkbox" name="inherit">Use group URL patterns</label>
 <textarea name="sites" aria-label="Script patterns" rows="2" placeholder="One URL pattern per line"></textarea>
 <div id="targets"></div>
-<div class="line"><strong>JavaScript</strong><span></span><small>Ctrl + Space for suggestions</small></div>
+<div class="line"><strong>JavaScript</strong><div class="spacer"></div><small>Ctrl + Space for suggestions</small></div>
 <div id="editor"></div>
 <div id="details"></div>
 <label class="line"><input type="checkbox" name="enabled">Run on matching pages</label>
 <label class="line" id="ignore"><input type="checkbox" name="ignore">Ignore future GitHub updates</label>
-<footer><button type="button" class="danger">Delete script</button><span></span><button type="button" class="cancel">Cancel</button><button class="primary">Save script</button></footer>
+<div class="error" role="alert"></div>
+<footer><button type="button" class="danger" data-icon="trash-2">Delete script</button><div class="spacer"></div><button type="button" class="cancel">Cancel</button><button class="primary" data-icon="save">Save script</button></footer>
 </form></dialog>
 <script src="ace/ace.js"></script><script src="ace/mode-javascript.js"></script>
-<script src="ace/theme-tomorrow_night.js"></script><script src="ace/ext-language_tools.js"></script>
+<script src="ace/theme-github_light_default.js"></script><script src="ace/theme-tomorrow_night.js"></script><script src="ace/ext-language_tools.js"></script>
 <script type="module" src="app.js"></script></body></html>

@@ -1,6 +1,7 @@
 import {session,storeKey,tokenFor} from './vault.js'
 import {orderDialog,versionsDialog} from './manage.js'
 import {withHistory,read,template, patterns, sourceURL, github, metadata, download} from './core.js'
+import {ask,setLabel,showError} from './ui.js'
 import {fetchScript,available} from './repositories.js'
 
 const byId = id => document.getElementById(id)
@@ -9,32 +10,50 @@ const scriptForm = byId('scriptForm')
 const g = groupForm.elements, f = scriptForm.elements
 const editor = ace.edit('editor')
 editor.setOptions({
-  useWorker:false, mode:'ace/mode/javascript', theme:'ace/theme/tomorrow_night',
+  useWorker:false, mode:'ace/mode/javascript',
   enableBasicAutocompletion:true, enableLiveAutocompletion:true,
   tabSize:2, useSoftTabs:true, showPrintMargin:false, fontSize:14
 })
+// Suggestions must live inside the modal dialog to appear above it.
+ace.require('ace/autocomplete').Autocomplete.for(editor).parentNode = byId('scriptDialog')
+function editorTheme() {
+  editor.setTheme('ace/theme/' + (document.documentElement.dataset.theme === 'dark' ? 'tomorrow_night' : 'github_light_default'))
+}
+window.addEventListener('themechange',editorTheme)
+editorTheme()
 editor.on('change',() => {
   const m = metadata(editor.getValue())
   byId('details').textContent = [m.version,m.released || m.date,m.author || m.creator,
     m.homepageurl,m.license,m.changelog].filter(Boolean).join(' · ')
 })
 
+function fail(form,message) {
+  const box = form.querySelector('.error')
+  showError(box,message)
+  if (message) box.scrollIntoView({block:'nearest'})
+}
+
 function show(form,title,remove,submit) {
   const dialog = form.closest('dialog')
   form.querySelector('h2').textContent = title
   const del = form.querySelector('.danger')
   del.hidden = !remove
-  del.onclick = remove
+  del.onclick = async () => {
+    fail(form)
+    try { await remove() } catch(e) { fail(form,e.message) }
+  }
+  fail(form)
   form.querySelector('.cancel').onclick = () => dialog.close()
   form.onsubmit = async event => {
     event.preventDefault()
     const button = form.querySelector('.primary')
     if (button.disabled) return
     const text = button.textContent
+    fail(form)
     button.disabled = true
-    button.textContent = 'Saving…'
-    try { await submit() } catch(e) { alert(e.message) }
-    finally { button.disabled = false; button.textContent = text }
+    setLabel(button,'Saving…')
+    try { await submit() } catch(e) { fail(form,e.message) }
+    finally { button.disabled = false; setLabel(button,text) }
   }
   dialog.showModal()
   dialog.scrollTop = 0
@@ -48,7 +67,7 @@ function required(value) {
   return value.trim()
 }
 
-export function setup(db,save) {
+export function setup(db,save,notify) {
   const groupById = id => db.groups.find(i => i.id === id)
   const scriptById = id => db.scripts.find(i => i.id === id)
   function group(old) {
@@ -56,8 +75,9 @@ export function setup(db,save) {
     g.about.value = old?.description || ''
     g.sites.value = old?.matches.join('\n') || ''
     show(groupForm,old ? 'Edit group' : 'New group',old && (async () => {
-      if (db.scripts.some(s => s.group === old.id)) return alert('Move or delete this group’s scripts first.')
-      if (confirm('Delete ' + old.name + '?')) await save({...db,groups:db.groups.filter(i => i !== old)}).catch(e => alert(e.message))
+      if (db.scripts.some(s => s.group === old.id)) throw Error('Move or delete this group’s scripts first.')
+      if (await ask('Delete group?',old.name + ' will be removed from your library.','Delete group',true))
+        await save({...db,groups:db.groups.filter(i => i !== old)})
     }),() => {
       const item = {id:old?.id || crypto.randomUUID(),enabled:old?.enabled ?? true,
         name:required(g.title.value),description:g.about.value.trim(),matches:patterns(g.sites.value)}
@@ -153,19 +173,23 @@ export function setup(db,save) {
     const currentImport = Symbol()
     scriptForm.importSession = currentImport
     load.disabled = scriptForm.querySelector('.primary').disabled = byId('local').disabled = false
-    load.textContent = 'Load URL'
+    setLabel(load,'Load URL')
     async function importCode(link,file) {
       const dialog = byId('scriptDialog')
       const submit = scriptForm.querySelector('.primary')
       load.disabled = submit.disabled = byId('local').disabled = true
-      load.textContent = 'Loading…'
+      fail(scriptForm)
+      setLabel(load,'Loading…')
       byId('loading').hidden = false
       try {
         const token = !github(link) ? '' : f.keyId.value === 'new' ?
           required(f.token.value) : await tokenFor(db.vault,f.keyId.value)
         const value = file ? await file.text() : await download(link,token,controller.signal)
-        if (!dialog.open || currentImport !== scriptForm.importSession ||
-            (editor.getValue() !== baseline && !confirm('Replace the editor contents?'))) return
+        const stale = () => !dialog.open || currentImport !== scriptForm.importSession
+        if (stale()) return
+        if (editor.getValue() !== baseline &&
+            !await ask('Replace the editor contents?','The code you typed will be lost.','Replace code',true)) return
+        if (stale()) return
         if (!github(link)) {
           f.token.value = ''
           f.keyId.value = ''
@@ -174,28 +198,29 @@ export function setup(db,save) {
         url = link
         imported = true
         populate(value,file?.name || new URL(link).pathname.split('/').pop())
-      } catch(e) { if (!controller.signal.aborted) alert(e.message) }
+      } catch(e) { if (!controller.signal.aborted) fail(scriptForm,e.message) }
       finally {
         if (currentImport === scriptForm.importSession) {
           byId('loading').hidden = true
           load.disabled = submit.disabled = byId('local').disabled = false
-          load.textContent = 'Load URL'
+          setLabel(load,'Load URL')
         }
       }
     }
     load.onclick = () => {
-      try { importCode(sourceURL(f.url.value)) } catch(e) { alert(e.message) }
+      try { importCode(sourceURL(f.url.value)) } catch(e) { fail(scriptForm,e.message) }
     }
     byId('file').onchange = event => {
       const file = event.target.files[0]
       if (file) importCode('',file)
       event.target.value = ''
     }
-    scriptForm.querySelector('.primary').textContent = incoming ? 'Install update' : 'Save script'
+    setLabel(scriptForm.querySelector('.primary'),incoming ? 'Install update' : 'Save script')
     const heading = incoming ? 'Review update · ' + (old.version || 'Installed') + ' → ' + (metadata(incoming).version || 'Latest') :
       old ? 'Edit script' : 'New script'
     show(scriptForm,heading,old && !incoming && (async () => {
-      if (confirm('Delete ' + old.name + ' and all ' + (old.history?.length || 0) + ' backups?')) await save({...db,scripts:db.scripts.filter(i => i !== old)}).catch(e => alert(e.message))
+      if (await ask('Delete script?',old.name + (old.history?.length ? ' and its backups (' + old.history.length + ')' : '') + ' will be permanently removed.','Delete script',true))
+        await save({...db,scripts:db.scripts.filter(i => i !== old)})
     }),async () => {
       if (f.url.value) throw Error('Click Load URL first, or clear the URL field.')
       const code = editor.getValue()
@@ -210,7 +235,7 @@ export function setup(db,save) {
           keyId = await storeKey(next.vault,required(f.keyName.value),f.token.value)
         } else {
           if (old || !imported) throw Error('Unlock the vault in Settings to save a key.')
-          if (!confirm('Save without a key? Private updates will need a key from Settings later.')) return
+          if (!await ask('Save without a key?','Private updates will need a key from Settings later.','Save script')) return
           keyId = ''
         }
       }
@@ -221,7 +246,7 @@ export function setup(db,save) {
         version:github(url) ? installed || '' : metadata(code).version || '',
         custom:!!(old?.custom && !incoming) || (!!old || imported) && code !== baseline
       }
-      if (incoming && old.custom && !confirm('Back up your customized code and install this update? You can restore your edits from Versions.')) return
+      if (incoming && old.custom && !await ask('Replace your customized code?','Your edits will be backed up first. You can restore them from Versions.','Back up and install')) return
       const saved = withHistory(old,item,incoming ? 'Before GitHub update' : 'Before edit')
       return save({...next,scripts:replace(next.scripts,saved)})
     })
@@ -249,7 +274,7 @@ export function setup(db,save) {
         progress.close()
         if (!available(old,next)) throw Error('No newer version available.')
         if (!document.querySelector('dialog[open]')) script(old,null,next)
-      } catch(e) { if (!controller.signal.aborted) alert(e.message) }
+      } catch(e) { if (!controller.signal.aborted) notify(e.message) }
       finally { progress.close() }
     }
   }}

@@ -1,5 +1,15 @@
 ﻿# InjexJs release history
 
+## Unreleased
+
+- Choose a system, light or dark theme from the popup, library or Settings. The code editor follows it.
+- Use a redesigned popup, library, settings page and dialogs with Lucide icons.
+- Search the library by script, group or site.
+- Save switches immediately without reloading the page.
+- See errors inside the dialog where they happen, and confirm destructive actions in clearer dialogs.
+- Open extension details directly when Allow User Scripts is off.
+- Show editor suggestions above the script dialog.
+
 ## [v1.0.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.0.0) · December 30, 2026
 
 This replacement v1.0.0 supersedes the original download. Install the new files and reload InjexJs in Chrome, even if the existing copy already says 1.0.0.

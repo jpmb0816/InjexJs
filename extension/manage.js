@@ -1,24 +1,17 @@
+import {el as node,button,iconButton,ask} from './ui.js'
 import {accepts,rules,targets,ordered,snapshot,restore} from './core.js'
 
 const dialog = document.getElementById('manage')
-function node(tag,text='',cls='') {
-  const item = document.createElement(tag)
-  item.className = cls
-  item.textContent = text
-  return item
-}
-function button(text,fn,cls) {
-  const b = node('button',text,cls)
-  b.onclick = fn
-  return b
-}
 function start(title,help) {
-  dialog.replaceChildren(node('h2',title),node('p',help))
+  const head = node('div','','head')
+  head.append(node('h2',title),iconButton('Close',null,'x','close'))
+  dialog.replaceChildren(head,node('p',help))
   dialog.showModal()
 }
 function finish(db,save,label) {
   const bar = node('footer')
-  const status = node('span')
+  const status = node('div','','grow')
+  status.setAttribute('role','status')
   const cancel = button('Cancel',() => dialog.close())
   const commit = button(label,async () => {
     commit.disabled = cancel.disabled = true
@@ -28,7 +21,7 @@ function finish(db,save,label) {
       status.textContent = e.message
       commit.disabled = cancel.disabled = false
     }
-  },'primary')
+  },'primary','save')
   bar.append(status,cancel,commit)
   dialog.append(bar)
   return commit
@@ -70,16 +63,14 @@ export function orderDialog(db,save) {
     for (const direction of [-1,1]) {
       const entry = local[i]
       const other = local[i+direction]
-      const btn = button(direction === -1 ? '↑' : '↓',() => {
+      const name = 'Move ' + entry.name + (direction === -1 ? ' up' : ' down')
+      const btn = iconButton(name,() => {
         const a = items.indexOf(entry), b = items.indexOf(other)
         ;[items[a],items[b]] = [items[b],items[a]]
         commit.disabled = false
         render()
         document.getElementById('move-' + entry.id)?.focus({preventScroll:true})
-      })
-      const name = 'Move ' + entry.name + (direction === -1 ? ' up' : ' down')
-      btn.title = name
-      btn.setAttribute('aria-label',name)
+      },direction === -1 ? 'chevron-up' : 'chevron-down')
       btn.disabled = !other
       row.append(btn)
     }
@@ -136,7 +127,7 @@ export function versionsDialog(db,id,save) {
     script.history.unshift(snapshot(script,name.value.trim() || 'Manual backup'))
     name.value = ''
     changed()
-  })
+  },'','archive')
   const list = node('section')
   const view = node('pre')
   view.hidden = true
@@ -161,23 +152,23 @@ export function versionsDialog(db,id,save) {
         view.textContent = record.code
         view.hidden = false
         view.scrollIntoView({block:'nearest'})
-      }),button('Download',() => {
+      },'ghost','eye'),button('Download',() => {
         const a = node('a')
         a.href = URL.createObjectURL(new Blob([record.code],{type:'text/javascript'}))
         a.download = script.name + '-' + (record.savedAt || 'active') + '.js'
         a.click()
         setTimeout(() => URL.revokeObjectURL(a.href),1000)
-      }))
+      },'ghost','download'))
       if (!current) {
-        row.append(button('Restore',() => {
-          if (!confirm('Restore this code and back up the current version first?')) return
+        row.append(button('Restore',async () => {
+          if (!await ask('Restore this version?','The current code is backed up first.','Restore')) return
           script = draft.scripts[index] = restore(script,record)
           changed()
-        }),button('Delete',() => {
-          if (!confirm('Delete this backup when you apply changes?')) return
+        },'ghost','rotate-ccw'),button('Delete',async () => {
+          if (!await ask('Delete this backup?','It is removed when you apply changes.','Delete backup',true)) return
           script.history = script.history.filter(entry => entry.id !== record.id)
           changed()
-        },'danger'))
+        },'ghost danger','trash-2'))
       }
       list.append(row)
     }

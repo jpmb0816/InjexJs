@@ -1,0 +1,99 @@
+import {icons} from './icons.js'
+
+export function el(tag,text = '',cls = '') {
+  const node = document.createElement(tag)
+  node.className = cls
+  node.textContent = text
+  return node
+}
+export function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('viewBox','0 0 24 24')
+  svg.setAttribute('aria-hidden','true')
+  svg.classList.add('icon')
+  svg.innerHTML = icons[name]
+  return svg
+}
+export function button(text,action,cls = '',symbol) {
+  const btn = el('button','',cls)
+  btn.type = 'button'
+  if (symbol) btn.append(icon(symbol))
+  btn.append(el('span',text,'label'))
+  btn.onclick = action
+  return btn
+}
+export function iconButton(name,action,symbol,cls = '') {
+  const btn = el('button','','icon-only ' + cls)
+  btn.type = 'button'
+  btn.append(icon(symbol))
+  btn.title = name
+  btn.setAttribute('aria-label',name)
+  btn.onclick = action
+  return btn
+}
+// Change a button's text without dropping its icon.
+export function setLabel(btn,text) {
+  (btn.querySelector('.label') || btn).textContent = text
+}
+
+export function themePicker(labels = false) {
+  const symbols = {system:'monitor',light:'sun',dark:'moon'}
+  const group = el('div','','segmented')
+  group.setAttribute('role','radiogroup')
+  group.setAttribute('aria-label','Theme')
+  for (const choice of injexTheme.choices) {
+    const name = choice[0].toUpperCase() + choice.slice(1)
+    const label = el('label')
+    label.title = name + ' theme'
+    const input = el('input')
+    input.type = 'radio'
+    input.name = 'theme'
+    input.value = choice
+    input.setAttribute('aria-label',name + ' theme')
+    input.onchange = () => injexTheme.set(choice)
+    label.append(input,icon(symbols[choice]))
+    if (labels) label.append(el('span',name))
+    group.append(label)
+  }
+  const sync = () => { for (const input of group.querySelectorAll('input')) input.checked = input.value === injexTheme.get() }
+  window.addEventListener('themechange',sync)
+  sync()
+  return group
+}
+
+// Styled replacement for confirm(). Resolves to true only if the action is chosen.
+export function ask(title,message,action,danger = false) {
+  return new Promise(resolve => {
+    const dialog = el('dialog','','ask')
+    const heading = el('h2',title)
+    heading.id = 'askTitle'
+    dialog.setAttribute('aria-labelledby',heading.id)
+    const cancel = button('Cancel',() => dialog.close())
+    const accept = button(action,() => dialog.close('yes'),'accept ' + (danger ? 'destructive' : 'primary'))
+    const bar = el('footer')
+    bar.append(el('div','','spacer'),cancel,accept)
+    dialog.append(heading,el('p',message),bar)
+    dialog.onclose = () => { dialog.remove(); resolve(dialog.returnValue === 'yes') }
+    document.body.append(dialog)
+    dialog.showModal()
+    ;(danger ? cancel : accept).focus()
+  })
+}
+
+// Show or clear an error inside a role="alert" element.
+export function showError(target,message = '') {
+  target.replaceChildren()
+  if (!message) return
+  target.append(icon('circle-alert'),el('p',message,'grow'))
+  if (message.includes('Allow User Scripts'))
+    target.append(button('Open extension details',() => chrome.tabs.create({url:'chrome://extensions/?id=' + chrome.runtime.id})))
+  else if (message.includes('Open Settings') && !document.querySelector('main.settings'))
+    target.append(button('Open Settings',() => chrome.tabs.create({url:chrome.runtime.getURL('settings.html')})))
+}
+
+// Static markup declares icons with data-icon.
+for (const node of document.querySelectorAll('[data-icon]')) {
+  if (node.tagName === 'BUTTON' && node.textContent) node.replaceChildren(el('span',node.textContent,'label'))
+  node.prepend(icon(node.dataset.icon))
+}
+document.addEventListener('click',event => event.target.closest('.close')?.closest('dialog').close())

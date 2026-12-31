@@ -1,19 +1,24 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><title>Settings · InjexJs</title>
+<meta name="viewport" content="width=device-width">
+<link rel="icon" href="icons/icon32.png">
+<script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <body>
 <main class="settings">
-<header><div class="logo">&lt;/&gt;</div><h1>Settings</h1><span></span><button id="back">Library</button></header>
-<div class="line"><h2>GitHub keys</h2><span></span><button id="lock" hidden>Lock now</button></div>
-<p>Choose a saved key by name when adding or editing a GitHub script. Public files need no key.</p>
+<header><img class="logo" src="icons/icon128.png" alt=""><h1>Settings</h1><div class="spacer"></div><button id="back" data-icon="library">Library</button></header>
 <div id="error" role="alert"></div>
+<h2>Appearance</h2>
+<section class="row"><div class="grow"><strong>Theme</strong><p>System follows your device setting.</p></div><div id="theme"></div></section>
+<div class="line title"><h2>GitHub keys</h2><div class="spacer"></div><button id="lock" data-icon="lock" hidden>Lock now</button></div>
+<p>Choose a saved key by name when adding or editing a GitHub script. Public files need no key.</p>
 <section id="gate" hidden>
 <form id="access">
 <strong id="heading"></strong>
 <p id="explain"></p>
 <label>Vault passphrase<input type="password" name="pass" required autocomplete="current-password"></label>
 <label id="repeat">Confirm passphrase<input type="password" name="again" autocomplete="new-password"></label>
-<button class="primary" id="enter"></button>
+<div class="line"><button class="primary" id="enter" data-icon="key-round">Unlock</button></div>
 </form>
 </section>
 <div id="manager" hidden>
@@ -24,10 +29,10 @@
 <label>Key name<input name="label" placeholder="Work projects" maxlength="80" required></label>
 <label>Personal access token<input type="password" name="token" autocomplete="off" required></label>
 <p>Grant read-only Contents access to the repositories you need. Replacing a key updates every linked script.</p>
-<div class="line"><button class="primary">Save key</button><button type="reset">Cancel</button></div>
+<div class="line"><button class="primary" data-icon="save">Save key</button><button type="reset">Cancel</button></div>
 </form>
 </section>
 <p>Tokens are encrypted locally. Key names and script links are visible. Lock the vault before sharing this browser session.</p>
 </div>
-<footer><button id="reset" class="danger" hidden>Remove all saved keys</button></footer>
+<section class="row" id="reset" hidden><div class="grow"><strong>Remove all saved keys</strong><p>Unlinks keys from every script. Your scripts stay in the library.</p></div><button class="danger" data-icon="trash-2">Remove all</button></section>
 </main><script type="module" src="settings.js"></script></body></html>

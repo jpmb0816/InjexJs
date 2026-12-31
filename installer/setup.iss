@@ -34,6 +34,7 @@ Source: "..\extension\manifest.json"; DestDir: "{app}\extension"; Flags: ignorev
 Source: "..\extension\ace\*.js"; DestDir: "{app}\extension\ace"; Flags: ignoreversion
 Source: "..\extension\ace\LICENSE"; DestDir: "{app}\extension\ace"; Flags: ignoreversion
 Source: "..\extension\icons\*.png"; DestDir: "{app}\extension\icons"; Flags: ignoreversion
+Source: "..\extension\icons\LICENSE"; DestDir: "{app}\extension\icons"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; DestName: "Guide.txt"; Flags: ignoreversion
 Source: "..\dist\setup.ico"; DestDir: "{app}"; Flags: ignoreversion
 
