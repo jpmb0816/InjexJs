@@ -39,6 +39,18 @@ async function handle(next) {
   }
 }
 
+// Show how many updates wait for a decision on the toolbar icon.
+async function badge() {
+  const {updates = {}} = await chrome.storage.local.get('updates')
+  const waiting = Object.values(updates).filter(u => !u.denied).length
+  await chrome.action.setBadgeBackgroundColor({color:'#04684a'})
+  await chrome.action.setBadgeTextColor({color:'#ffffff'})
+  await chrome.action.setBadgeText({text:waiting ? String(waiting) : ''})
+}
+chrome.storage.onChanged.addListener((changes,area) => { if (area === 'local' && changes.updates) badge() })
+chrome.runtime.onStartup.addListener(badge)
+chrome.runtime.onInstalled.addListener(badge)
+
 let queue = Promise.resolve()
 function enqueue(task) {
   const job = queue.then(task)

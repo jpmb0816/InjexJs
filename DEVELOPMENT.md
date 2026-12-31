@@ -28,7 +28,8 @@ git switch -c my-change
 | core.js | UserScript headers, version comparison, URL rules, downloads and registration definitions |
 | worker.js | Serialized writes, revision checks and Chrome user script registration |
 | settings.html, settings.js, vault.js | Key management, passphrase handling and local encryption |
-| guide.html | Offline user guide opened by the ? button |
+| updates.js | Saved updates waiting to be accepted or denied, and their details |
+| guide.html, guide.js | Offline Help opened by the ? button, with its search. Add a topic as a `details.topic` with search words in `data-keys` |
 | theme.js | System, light and dark theme choice, loaded before the first paint |
 | ui.js, icons.js | Shared buttons, theme picker, confirmations, inline errors and Lucide icons |
 | style.css, icons/ | Theme colors, presentation, extension artwork and the icon license |
@@ -63,6 +64,8 @@ The browser test uses the pinned Playwright Chromium, a disposable profile, fake
 `dev/run-smoke.cjs` covers regex matches, @run-at, @inject-into, group switches and @match imports. `dev/ui-smoke.cjs` covers themes, switches, search, the editor and confirmations. Set the `SHOTS` environment variable to an existing folder to save screenshots of each screen in both themes. The browser tests use separate profiles and can run at the same time.
 
 Colors are CSS variables at the top of `extension/style.css`, with dark values under `:root[data-theme=dark]`. Use those variables for new styles. To add an icon, copy the inner SVG markup of a [Lucide](https://lucide.dev) icon into `extension/icons.js`. Use it with `icon(name)` in scripts or `data-icon` in HTML.
+
+The app icon is drawn by `dev/make-icons.cjs`. Edit the shapes there and run `node dev/make-icons.cjs` to write every size. The installer icon is built from the same files.
 
 The Ace version is pinned in dev/package-lock.json. After upgrading it, copy ace.js, mode-javascript.js, ext-language_tools.js, theme-github_light_default.js and theme-tomorrow_night.js from dev/node_modules/ace-builds/src-min-noconflict into extension/ace, refresh the license and rerun the tests.
 

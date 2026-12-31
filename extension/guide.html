@@ -1,71 +1,96 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><title>Guide · InjexJs</title>
+<html lang="en"><meta charset="utf-8"><title>Help · InjexJs</title>
 <meta name="viewport" content="width=device-width">
 <link rel="icon" href="icons/icon32.png">
 <script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <body>
 <main class="guide">
-<header><img class="logo" src="icons/icon128.png" alt=""><h1>Guide</h1><div class="spacer"></div><a href="library.html">Open library</a></header>
-<nav aria-label="Contents">
-<a href="#setup">1. Set up Chrome</a>
-<a href="#first">2. Run your first script</a>
-<a href="#github">3. Import a GitHub repository</a>
-<a href="#private">4. Use a private repository</a>
-<a href="#file">5. Import one file</a>
-<a href="#update">6. Update scripts</a>
-<a href="#sites">7. Choose where scripts run</a>
-<a href="#headers">8. Script header reference</a>
-<a href="#runat">9. Run at and inject into</a>
-<a href="#groups">10. Work with groups</a>
-<a href="#order">11. Injection order</a>
-<a href="#prepare">12. Prepare your own repository</a>
-<a href="#help">13. Fix a problem</a>
-</nav>
-
-<h2 id="setup">1. Set up Chrome</h2>
+<header><img class="logo" src="icons/icon128.png" alt=""><h1>Help</h1><div class="spacer"></div><a class="button" href="library.html">Open library</a></header>
+<label class="search big" for="query"><span>What do you need help with?</span><input id="query" type="search" autocomplete="off" placeholder="Ask a question, or paste an error message or a line such as @match"></label>
+<p id="tips">Try <button type="button">how do I import a private repo</button> <button type="button">script not running</button> <button type="button">@run-at</button> <button type="button">undo an update</button></p>
+<div id="kinds" class="line" role="group" aria-label="Topics">
+<button type="button" data-kind="" aria-pressed="true">Everything</button>
+<button type="button" data-kind="start" aria-pressed="false">Getting started</button>
+<button type="button" data-kind="github" aria-pressed="false">GitHub and importing</button>
+<button type="button" data-kind="sites" aria-pressed="false">Where scripts run</button>
+<button type="button" data-kind="update" aria-pressed="false">Updates</button>
+<button type="button" data-kind="groups" aria-pressed="false">Groups and order</button>
+<button type="button" data-kind="header" aria-pressed="false">Script header</button>
+<button type="button" data-kind="problem" aria-pressed="false">Fix a problem</button>
+</div>
+<p id="found" role="status"></p>
+<section id="tasks">
+<h2>What do you want to do?</h2>
+<div class="tasks">
+<a href="library.html#import" data-icon="folder-git-2"><strong>Import scripts from GitHub</strong><small>Paste a repository address and pick files</small></a>
+<a href="library.html#script" data-icon="code-xml"><strong>Write or paste a script</strong><small>Start with a ready-made template</small></a>
+<a href="#update" data-icon="refresh-cw"><strong>Update my scripts</strong><small>See what is new before you install it</small></a>
+<a href="#sites" data-icon="globe"><strong>Choose where a script runs</strong><small>One page, a whole site or several sites</small></a>
+<a href="#problem-1" data-icon="wrench"><strong>Fix a script that does not run</strong><small>Check the usual causes one by one</small></a>
+<a href="library.html#order" data-icon="list-ordered"><strong>Change which script runs first</strong><small>Move groups and scripts up or down</small></a>
+</div>
+</section>
+<div id="topics">
+<h2 data-for="topic">All topics</h2>
+<details class="topic" id="setup" data-kind="start" data-keys="allow user scripts permission enable install developer mode site access begin">
+<summary>Set up Chrome</summary>
+<div class="body">
 <ol>
 <li>Open <code>chrome://extensions</code> and select <strong>Details</strong> on the InjexJs card.</li>
 <li>Switch on <strong>Allow User Scripts</strong>. If you do not see it, switch on <strong>Developer mode</strong> at the top right of the extensions page.</li>
 <li>Under <strong>Site access</strong>, choose <strong>On all sites</strong>, or add the sites your scripts need.</li>
 </ol>
-<p>If scripts are not allowed yet, InjexJs shows a red message with a button that opens the right page.</p>
-
-<h2 id="first">2. Run your first script</h2>
+<p>If scripts are not allowed yet, the <strong>Get started</strong> checklist in InjexJs has a button that opens the right page.</p>
+</div>
+</details>
+<details class="topic" id="first" data-kind="start" data-keys="create new write paste code hello example begin javascript">
+<summary>Write my first script</summary>
+<div class="body">
+<p><a class="button primary" href="library.html#script">Write a script</a></p>
 <ol>
-<li>In the library, select <strong>New group</strong>. Name it <code>Examples</code>, enter <code>example.com</code> as the URL pattern and save.</li>
-<li>Select <strong>Add script</strong> on that group. Give it a name.</li>
-<li>Replace the last line of the code with <code>document.title = 'It works'</code>.</li>
-<li>Switch on <strong>Run on matching pages</strong> and select <strong>Save script</strong>.</li>
-<li>Open <a href="https://example.com/" target="_blank" rel="noopener">example.com</a>. The tab title now says <em>It works</em>.</li>
+<li>In the library, select <strong>New script</strong> and give it a name.</li>
+<li>In the code, change the <code>@match</code> line to <code>// @match  https://example.com/*</code>.</li>
+<li>Replace the last line with <code>document.title = 'It works'</code>.</li>
+<li>Paste <code>https://example.com/</code> into <strong>Test a page</strong>. It should say <em>Yes, it runs there</em>. If it does not, switch off <strong>Use group URL patterns</strong>.</li>
+<li>Select <strong>Save script</strong> and open <a href="https://example.com/" target="_blank" rel="noopener">example.com</a>. The tab title now says <em>It works</em>.</li>
 </ol>
+<p>Shortcut: open any website, select the InjexJs icon and choose <strong>Add script here</strong>. The address is filled in for you.</p>
 <p>Changes apply the next time a page loads. Reload tabs that are already open, or use <strong>Reload matching tabs</strong> in the group's menu.</p>
-
-<h2 id="github">3. Import a GitHub repository</h2>
+</div>
+</details>
+<details class="topic" id="github" data-kind="github" data-keys="repo repository import download git add files branch scan bring link folder">
+<summary>Import scripts from a GitHub repository</summary>
+<div class="body">
+<p><a class="button primary" href="library.html#import">Import from GitHub</a></p>
 <p>Use this when your scripts are in a repository. InjexJs downloads the files you pick and remembers where they came from, so you can update them later.</p>
 <ol>
-<li>In the library, select <strong>Import repository</strong>.</li>
-<li><strong>Repository:</strong> enter <code>owner/repository</code>, or paste the address of its main page, such as <code>https://github.com/owner/repository</code>.</li>
-<li><strong>Branch:</strong> leave it empty to use the default branch. Otherwise enter the branch name, such as <code>main</code>.</li>
-<li><strong>GitHub key:</strong> leave <strong>Public / no key</strong> for a public repository. For a private one, <a href="#private">create a key first</a> and choose it here.</li>
-<li><strong>Destination group:</strong> choose a group, or <strong>Create group from repository</strong>.</li>
-<li><strong>Where scripts run:</strong> keep <strong>Each script's @match</strong> to use the sites written in each file. Choose <strong>Group URL patterns</strong> to ignore them and use the group's list.</li>
-<li>Select <strong>Scan repository</strong>. Every <code>.js</code> file is listed, including files in folders.</li>
-<li>Clear the files that are not page scripts, such as build tools, tests and libraries.</li>
-<li>Switch on <strong>Run new scripts</strong> to start them right away. Leave it off to look at the code first.</li>
-<li>Select <strong>Import selected</strong>. Reload the website to see the result.</li>
+<li>On GitHub, open the repository and copy the address from your browser.</li>
+<li>In InjexJs, select <strong>Import from GitHub</strong> and paste the address.</li>
+<li>If the repository is private, switch on <strong>This repository is private</strong> and follow the steps shown there. <a href="#private">More about keys</a></li>
+<li>Select <strong>Find scripts</strong>. Every <code>.js</code> file appears, including files in folders. Build tools and tests are left unselected.</li>
+<li>Clear any script you do not want.</li>
+<li><strong>Put them in:</strong> choose a group, or keep <strong>A new group</strong>.</li>
+<li><strong>Run them on:</strong> keep <strong>The sites written in each script</strong> to follow every <code>@match</code> line. Choose <strong>The group's sites</strong> to use the group's list instead.</li>
+<li>Select <strong>Import selected</strong>.</li>
+<li>Your library opens with a green box. Select <strong>Turn on</strong> there, then <strong>Reload matching tabs</strong>.</li>
 </ol>
+<p>To import from a branch other than the default, open <strong>Use a different branch</strong> in the first step.</p>
 <h3>What happens to each file</h3>
 <ul>
 <li>A script with <code>@match</code> gets its own URL patterns. All of its <code>@match</code> lines are used.</li>
-<li>A script without a usable <code>@match</code> uses the group's patterns. If the group has none, InjexJs names the file and asks for a pattern.</li>
+<li>A script without a usable <code>@match</code> uses the group's sites. If the group has none, InjexJs names the file and asks for a site.</li>
 <li>Files that others need, marked with <code>@id</code> and <code>@depends</code>, are placed first.</li>
-<li><strong>Link matching local @id entries</strong> connects a script you already have to its file on GitHub. Your code, saved data and URL patterns stay.</li>
+<li><strong>Connect scripts I already have</strong> links a script you already have to its file on GitHub. Your code, saved data and URL patterns stay.</li>
 </ul>
 <h3>Add files later</h3>
 <p>Select <strong>Add files</strong> on the repository card. Files you already imported are greyed out. Files deleted or renamed on GitHub stay in your library until you delete them.</p>
-
-<h2 id="private">4. Use a private repository</h2>
+</div>
+</details>
+<details class="topic" id="private" data-kind="github" data-keys="token key personal access passphrase vault password unlock lock private secret pat permission contents">
+<summary>Import from a private repository</summary>
+<div class="body">
+<p><a class="button primary" href="library.html#import">Import from GitHub</a></p>
 <p>GitHub needs a token that proves you may read the files. InjexJs keeps it encrypted on this computer.</p>
 <h3>Create the token on GitHub</h3>
 <ol>
@@ -78,36 +103,58 @@
 </ol>
 <h3>Save it in InjexJs</h3>
 <ol>
-<li>Open <strong>Settings</strong>. The first time, create a vault with a passphrase of at least 12 characters. It cannot be recovered, so store it in a password manager.</li>
-<li>Enter a key name you will recognize, paste the token and select <strong>Save key</strong>.</li>
-<li>Go back to <strong>Import repository</strong> and choose the key by name.</li>
+<li>Select <strong>Import from GitHub</strong>, paste the repository address and switch on <strong>This repository is private</strong>.</li>
+<li>Paste the token and give it a name you will recognize.</li>
+<li>The first time, choose a passphrase of at least 12 characters. It cannot be recovered, so store it in a password manager.</li>
+<li>Select <strong>Save key</strong>, then <strong>Find scripts</strong>.</li>
 </ol>
+<p>Next time, just pick the key by name. You can replace or delete keys in <strong>Settings</strong>.</p>
 <p>The vault locks when Chrome restarts or the extension reloads. Your scripts keep running. Unlock it in Settings before you check private files for updates.</p>
-
-<h2 id="file">5. Import one file</h2>
+</div>
+</details>
+<details class="topic" id="file" data-kind="github" data-keys="one file url raw link computer local open upload blob">
+<summary>Import a single file</summary>
+<div class="body">
+<p><a class="button primary" href="library.html#script">Add a script</a></p>
 <ul>
 <li><strong>From GitHub:</strong> open the file on GitHub and copy the address, such as <code>https://github.com/owner/repository/blob/main/script.user.js</code>. Select <strong>New script</strong>, paste it and select <strong>Load URL</strong>. The file needs a numeric <code>@version</code>.</li>
 <li><strong>From another website:</strong> paste a direct <code>https://</code> link to the file. This is a one-time copy without updates.</li>
 <li><strong>From your computer:</strong> select <strong>Open file</strong> and choose a <code>.js</code> or <code>.txt</code> file. This is also a one-time copy.</li>
 </ul>
 <p>Check the name, group and URL patterns, then switch on <strong>Run on matching pages</strong> and save.</p>
-
-<h2 id="update">6. Update scripts</h2>
+</div>
+</details>
+<details class="topic" id="update" data-kind="update" data-keys="accept deny decline skip reject indicator mark badge number tooltip new version upgrade check review install restore back undo versions ignore latest automatic auto">
+<summary>Update my scripts</summary>
+<div class="body">
+<p><a class="button primary" href="library.html">Open library</a></p>
+<p>InjexJs checks for updates only when you select one of these buttons. Opening the popup never starts a check.</p>
+<ol>
+<li>Select <strong>Check updates</strong>. To check less, use <strong>Check</strong> beside a script or <strong>Check for updates</strong> in a group's menu.</li>
+<li>Every script with an update gets a green mark, such as <em>1.0 → 1.1</em>. The mark stays until you decide, even after you close the popup or restart Chrome. The number on the InjexJs icon counts waiting updates.</li>
+<li>Point at the mark to see the versions, what changed, the release date, any new sites and whether you edited the script.</li>
+<li>Decide for each script, or use <strong>Accept all</strong> and <strong>Deny all</strong> on the group.</li>
+<li>Reload the website to use the new code.</li>
+</ol>
 <table>
 <tr><th>Button</th><th>What it does</th></tr>
-<tr><td><strong>Check updates</strong></td><td>Checks every GitHub script. Nothing is installed.</td></tr>
-<tr><td><strong>Check</strong></td><td>Checks one script. A group's menu can check that group.</td></tr>
-<tr><td><strong>Review</strong></td><td>Appears when an update exists. Shows the new code. Select <strong>Install update</strong> to use it.</td></tr>
-<tr><td><strong>Check &amp; update</strong></td><td>On a repository card. Installs every update found, without a review.</td></tr>
+<tr><td><strong>Review</strong></td><td>Shows the new code before you decide</td></tr>
+<tr><td><strong>Accept</strong></td><td>Installs exactly the update that was found. If you edited the script, InjexJs asks first.</td></tr>
+<tr><td><strong>Deny</strong></td><td>Keeps your version and hides this update. A newer version asks again. To change your mind, open the script's details and select <strong>Undo deny</strong>.</td></tr>
+<tr><td><strong>Check &amp; update</strong></td><td>On a repository card. Checks its scripts, then lets you tick the updates to install.</td></tr>
 </table>
 <ul>
 <li>A numbered script updates only when <code>@version</code> goes up, for example from 43 to 44. In an imported repository, a file without a numeric version updates when its content changes.</li>
 <li>The previous code is always kept in <strong>Versions</strong>, where you can restore it.</li>
-<li>If an update changes the script's <code>@match</code> lines, <strong>Check &amp; update</strong> skips it. Use <strong>Check</strong>, then <strong>Review</strong>, to approve the new sites.</li>
-<li>To stay on your version, edit the script and switch on <strong>Ignore future GitHub updates</strong>.</li>
+<li>If an update changes the sites a script runs on, there is no <strong>Accept</strong> button. Select <strong>Review</strong> to approve the new sites.</li>
+<li>To never hear about updates for a script, edit it and switch on <strong>Ignore future GitHub updates</strong>.</li>
 </ul>
-
-<h2 id="sites">7. Choose where scripts run</h2>
+</div>
+</details>
+<details class="topic" id="sites" data-kind="sites" data-keys="url pattern match site domain page address wildcard regex subdomain group patterns off where">
+<summary>Choose which websites a script runs on</summary>
+<div class="body">
+<p><a class="button primary" href="library.html">Open library</a></p>
 <p>Write one pattern on each line. A script runs when any of them matches.</p>
 <table>
 <tr><th>Pattern</th><th>Runs on</th></tr>
@@ -127,8 +174,34 @@
 <li><strong>Every script is different:</strong> edit the group and switch off <strong>Use group URL patterns</strong>. Each script then runs on its own <code>@match</code> lines or its own list. The group's list is kept in case you switch it back on.</li>
 </ul>
 <p>A script's own list starts as the <code>@match</code> lines in its code and follows them when you edit the code. Once you change the list by hand, your list is used. <strong>Use @match from code</strong> brings the code's lines back.</p>
-
-<h2 id="headers">8. Script header reference</h2>
+<p>Not sure about a pattern? Paste a page address into <strong>Test a page</strong> while you edit a script or group. It tells you whether it matches.</p>
+</div>
+</details>
+<details class="topic" id="groups" data-kind="groups" data-keys="folder collapse expand details move delete switch turn on off all menu reload tabs organize">
+<summary>Organize scripts in groups</summary>
+<div class="body">
+<p><a class="button primary" href="library.html">Open library</a></p>
+<ul>
+<li><strong>Group switch:</strong> turns every script in the group on or off.</li>
+<li><strong>Script switch:</strong> turns on only that script, even when the group was off. The group switch turns off when its last script does.</li>
+<li><strong>Arrow beside a group:</strong> hides or shows its scripts. The arrow beside a script hides or shows its details.</li>
+<li><strong>Buttons in the toolbar:</strong> collapse or expand all groups, and hide or show details for all scripts. The same details button on a group shows or hides the details of all its scripts. InjexJs remembers your choice in the popup and in the library separately.</li>
+<li><strong>Menu with three dots:</strong> check the group for updates, reload its open tabs, move it up or down, move its scripts to another group, or delete it.</li>
+</ul>
+<p>Deleting a group also deletes its scripts and their backups. To keep the scripts, move them to another group first.</p>
+</div>
+</details>
+<details class="topic" id="order" data-kind="groups" data-keys="injection order sequence first before priority sort arrange up down dependency">
+<summary>Change which script runs first</summary>
+<div class="body">
+<p><a class="button primary" href="library.html#order">Change the order</a></p>
+<p>Select <strong>Injection order</strong> in the library and move groups and scripts with the arrows. Put shared scripts, such as a core script, first. Enter a page address to see which scripts will run there and in what order.</p>
+<p>The <code>@run-at</code> stage comes first: a <code>document-start</code> script always starts before a <code>document-idle</code> one. The order applies within a stage, among scripts with the same <strong>Inject into</strong> setting.</p>
+</div>
+</details>
+<details class="topic" id="headers" data-kind="header" data-keys="header metadata userscript name version match include id depends storage author grant require exclude multiple">
+<summary>What the lines at the top of a script mean</summary>
+<div class="body">
 <p>The header is the comment block at the very top of a script.</p>
 <pre><code>// ==UserScript==
 // @name         Order helper
@@ -154,8 +227,11 @@
 <tr><td><code>@author</code>, <code>@released</code>, <code>@license</code>, <code>@homepageURL</code>, <code>@changelog</code></td><td>Information only</td></tr>
 </table>
 <p>The editor lists any other lines that InjexJs does not use, such as <code>@exclude</code>, <code>@require</code>, <code>@grant GM_…</code> or <code>@reload-on-disable</code>. The script still runs, but without that feature.</p>
-
-<h2 id="runat">9. Run at and inject into</h2>
+</div>
+</details>
+<details class="topic" id="runat" data-kind="header" data-keys="run at document start end idle body inject into page content isolated timing early late before after load world">
+<summary>Choose when and where a script starts: @run-at and @inject-into</summary>
+<div class="body">
 <p>InjexJs reads both from the header. To override them, edit the script and change <strong>Run at</strong> or <strong>Inject into</strong>. <strong>From code</strong> goes back to the header.</p>
 <table>
 <tr><th><code>@run-at</code></th><th>Starts</th><th>Use it to</th></tr>
@@ -171,22 +247,11 @@
 <tr><td><code>auto</code></td><td>Same as <code>page</code></td></tr>
 </table>
 <p>Scripts that share helpers, such as <code>window.MyHelpers</code>, must use the same <strong>Inject into</strong> setting.</p>
-
-<h2 id="groups">10. Work with groups</h2>
-<ul>
-<li><strong>Group switch:</strong> turns every script in the group on or off.</li>
-<li><strong>Script switch:</strong> turns on only that script, even when the group was off. The group switch turns off when its last script does.</li>
-<li><strong>Arrow beside a group:</strong> hides or shows its scripts. The arrow beside a script hides or shows its details.</li>
-<li><strong>Buttons in the toolbar:</strong> collapse or expand all groups, and hide or show details for all scripts. InjexJs remembers your choice in the popup and in the library separately.</li>
-<li><strong>Menu with three dots:</strong> check the group for updates, reload its open tabs, move it up or down, move its scripts to another group, or delete it.</li>
-</ul>
-<p>Deleting a group also deletes its scripts and their backups. To keep the scripts, move them to another group first.</p>
-
-<h2 id="order">11. Injection order</h2>
-<p>Select <strong>Injection order</strong> in the library and move groups and scripts with the arrows. Put shared scripts, such as a core script, first. Enter a page address to see which scripts will run there and in what order.</p>
-<p>The <code>@run-at</code> stage comes first: a <code>document-start</code> script always starts before a <code>document-idle</code> one. The order applies within a stage, among scripts with the same <strong>Inject into</strong> setting.</p>
-
-<h2 id="prepare">12. Prepare your own repository</h2>
+</div>
+</details>
+<details class="topic" id="prepare" data-kind="github" data-keys="publish share release push own prepare depends id structure author">
+<summary>Get my own repository ready</summary>
+<div class="body">
 <ol>
 <li>Give each script its own <code>.js</code> or <code>.user.js</code> file. Folders are fine.</li>
 <li>Start each file with a header like the one above. Include <code>@name</code>, <code>@version</code> and at least one <code>@match</code>.</li>
@@ -198,22 +263,106 @@
 // @id       myOrders
 // @depends  myCore</code></pre></li>
 <li>Push the files to GitHub, then follow <a href="#github">Import a GitHub repository</a>.</li>
-<li>To publish a change, edit the file, raise <code>@version</code> and push. Then select <strong>Check &amp; update</strong> in InjexJs.</li>
+<li>To publish a change, edit the file, raise <code>@version</code> and push. Then select <strong>Check &amp; update</strong> in InjexJs and confirm the list.</li>
 </ol>
 <p>Never put a password or token in a script. Every website where it runs could read it.</p>
-
-<h2 id="help">13. Fix a problem</h2>
-<table>
-<tr><th>Problem</th><th>Try this</th></tr>
-<tr><td>Nothing runs</td><td>Check <a href="#setup">Allow User Scripts and site access</a>. Check that the script is on, then reload the page.</td></tr>
-<tr><td>The script does not run on one page</td><td>Paste the page address into <strong>Injection order</strong>. If the script is missing there, fix its URL patterns.</td></tr>
-<tr><td>A script says <em>No URL patterns</em></td><td>Its group does not share patterns and the script has none. Add <code>@match</code> to the code or edit its list.</td></tr>
-<tr><td>HTTP 404 when scanning a repository</td><td>Check the spelling of the owner, repository and branch. For a private repository, choose a key that includes it.</td></tr>
-<tr><td>HTTP 401 or 403</td><td>The token has expired or lacks <strong>Contents: Read-only</strong>. Create a new one and use <strong>Replace</strong> in Settings.</td></tr>
-<tr><td>Rate limit reached</td><td>GitHub limits checks without a key. Wait an hour, or choose a saved key.</td></tr>
-<tr><td>No JavaScript files found</td><td>Check the branch. Only files ending in <code>.js</code> are listed.</td></tr>
-<tr><td>No update appears</td><td>Raise <code>@version</code> on GitHub, on the branch you imported.</td></tr>
-<tr><td>A script cannot find a shared helper</td><td>Put the shared script first in <strong>Injection order</strong> and give both the same <strong>Inject into</strong> and <strong>Run at</strong>.</td></tr>
-<tr><td>An update broke something</td><td>Select <strong>Versions</strong>, then <strong>Restore</strong>, then <strong>Apply changes</strong>.</td></tr>
-</table>
-</main></body></html>
+</div>
+</details>
+<h2 data-for="problem">Fix a problem</h2>
+<details class="topic" id="problem-1" data-kind="problem" data-keys="not working broken script does nothing blocked enable">
+<summary>Nothing runs</summary>
+<div class="body">
+<p>Check <a href="#setup">Allow User Scripts and site access</a>. Check that the script is on, then reload the page.</p>
+</div>
+</details>
+<details class="topic" id="problem-2" data-kind="problem" data-keys="wrong page not matching some pages missing">
+<summary>The script does not run on one page</summary>
+<div class="body">
+<p>Open that page and select the InjexJs icon. The box at the top says which scripts run there. If yours is missing, edit it and paste the address into <strong>Test a page</strong>.</p>
+</div>
+</details>
+<details class="topic" id="problem-3" data-kind="problem" data-keys="">
+<summary>A script says No URL patterns</summary>
+<div class="body">
+<p>Its group does not share patterns and the script has none. Add <code>@match</code> to the code or edit its list.</p>
+</div>
+</details>
+<details class="topic" id="problem-4" data-kind="problem" data-keys="404 not found check repository branch file github key access">
+<summary>HTTP 404 when scanning a repository</summary>
+<div class="body">
+<p>Check the spelling of the owner, repository and branch. For a private repository, choose a key that includes it.</p>
+</div>
+</details>
+<details class="topic" id="problem-5" data-kind="problem" data-keys="401 403 denied rejected token expired permission unauthorized forbidden">
+<summary>HTTP 401 or 403</summary>
+<div class="body">
+<p>The token has expired or lacks <strong>Contents: Read-only</strong>. Create a new one and use <strong>Replace</strong> in Settings.</p>
+</div>
+</details>
+<details class="topic" id="problem-6" data-kind="problem" data-keys="rate limit too many requests">
+<summary>Rate limit reached</summary>
+<div class="body">
+<p>GitHub limits checks without a key. Wait an hour, or choose a saved key.</p>
+</div>
+</details>
+<details class="topic" id="problem-7" data-kind="problem" data-keys="empty repository no files">
+<summary>No JavaScript files found</summary>
+<div class="body">
+<p>Check the branch. Only files ending in <code>.js</code> are listed.</p>
+</div>
+</details>
+<details class="topic" id="problem-8" data-kind="problem" data-keys="update missing old version not updating">
+<summary>No update appears</summary>
+<div class="body">
+<p>Raise <code>@version</code> on GitHub, on the branch you imported.</p>
+</div>
+</details>
+<details class="topic" id="problem-9" data-kind="problem" data-keys="undefined is not defined window core helper order">
+<summary>A script cannot find a shared helper</summary>
+<div class="body">
+<p>Put the shared script first in <strong>Injection order</strong> and give both the same <strong>Inject into</strong> and <strong>Run at</strong>.</p>
+</div>
+</details>
+<details class="topic" id="problem-10" data-kind="problem" data-keys="undo restore previous rollback revert">
+<summary>An update broke something</summary>
+<div class="body">
+<p>Select <strong>Versions</strong>, then <strong>Restore</strong>, then <strong>Apply changes</strong>.</p>
+</div>
+</details>
+<details class="topic" id="problem-11" data-kind="problem" data-keys="unlock key passphrase locked github keys first">
+<summary>It says the vault is locked</summary>
+<div class="body">
+<p>Chrome locks your keys when it restarts. Enter your passphrase in <strong>Settings</strong>, or in the import window. Scripts keep running while keys are locked.</p>
+</div>
+</details>
+<details class="topic" id="problem-12" data-kind="problem" data-keys="lost password reset vault incorrect">
+<summary>I forgot my passphrase</summary>
+<div class="body">
+<p>It cannot be recovered. In <strong>Settings</strong>, select <strong>Remove all</strong>, then add your token again. Your scripts are not deleted.</p>
+</div>
+</details>
+<details class="topic" id="problem-13" data-kind="problem" data-keys="refresh reload cache not changed">
+<summary>The script still does the old thing</summary>
+<div class="body">
+<p>Reload the website. A page that is already open keeps the script it loaded with. The group menu has <strong>Reload matching tabs</strong>.</p>
+</div>
+</details>
+<details class="topic" id="problem-14" data-kind="problem" data-keys="lost scripts gone disappeared missing profile">
+<summary>My library is empty</summary>
+<div class="body">
+<p>InjexJs keeps a separate library for each Chrome profile and each extension folder. Check that you are in the right profile and loaded the same folder as before.</p>
+</div>
+</details>
+<details class="topic" id="problem-15" data-kind="problem" data-keys="ignored unsupported require exclude grant reload-on-disable">
+<summary>The script says a header line is not used</summary>
+<div class="body">
+<p>InjexJs skips lines it does not support, such as <code>@require</code> or <code>@reload-on-disable</code>. The script still runs. If it depends on that feature, add the missing code to the script.</p>
+</div>
+</details>
+</div>
+<div id="nothing" hidden>
+<strong>No answer found</strong>
+<p>Use fewer or simpler words, or choose a topic above.</p>
+<button type="button" id="clear">Show all topics</button>
+</div>
+</main><script type="module" src="guide.js"></script></body></html>

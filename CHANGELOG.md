@@ -1,5 +1,36 @@
 ﻿# InjexJs release history
 
+## [v1.3.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.3.0) · December 31, 2026
+
+- Accept or deny each update, or all updates in a group. Updates stay marked on their scripts, even after closing the popup, until you decide.
+- Point at an update mark to see versions, changes, release date, new sites and whether you edited the script. The toolbar icon counts waiting updates.
+- Spot InjexJs by its new syringe icon.
+- Follow the new **Get started** checklist from setup to the first running script.
+- Import from GitHub in two guided steps. Create or unlock the key for a private repository right there.
+- See in the popup which scripts run on the current page, turn them on or add one for that site.
+- Test a page address while editing a script or group.
+- Search Help with questions, header lines, error messages or misspelled words. Filter by topic or start a task directly.
+- Tell groups and their scripts apart by color, icon and indentation.
+- Confirm before **Check & update** installs anything. See old and new versions, spot scripts you edited and choose which to update.
+- Check for updates only when you ask. Opening the popup no longer starts a check.
+- Show or hide the details of every script in a group with one button.
+- Fit more on screen with a more compact popup, library and dialogs.
+- Read script details at full width in the popup, with the switch and buttons beside the name.
+
+### Upgrade
+
+Run the new **InjexJs-Setup.exe** in place, or replace the files in your existing extension folder with those from **InjexJs.zip**. Click **Reload** on the InjexJs card in `chrome://extensions`, then reload open website tabs. Keep the same folder to retain your library and keys. Reloading locks the key vault.
+
+- **Check on open** is gone. Updates are checked only when you select a check button.
+- Scripts you write yourself now start switched on. Imported repositories still start off.
+- A group's switch shows off when none of its scripts are on.
+
+For a first installation, follow the [guide for this version](https://github.com/jpmb0816/InjexJs/blob/v1.3.0/README.md).
+
+### Limits
+
+Only top-level HTTP and HTTPS pages are targeted. `@exclude`, `@require`, `@grant GM_...` and `@reload-on-disable` are not supported. The library is local to the Chrome profile. There is no scheduled update task. The Windows installer is unsigned. SHA256SUMS.txt lists the hashes of both downloads.
+
 ## [v1.2.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.2.0) · December 31, 2026
 
 - Use every `@match` line of a script, including regular expressions. Repository imports no longer replace them with the group's patterns.

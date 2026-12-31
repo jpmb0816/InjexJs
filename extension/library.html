@@ -9,25 +9,45 @@
 <dialog id="manage"></dialog>
 <dialog id="repoDialog">
 <form id="repoForm">
-<div class="head"><h2>Import GitHub repository</h2><button type="button" class="icon-only close" aria-label="Close" title="Close" data-icon="x"></button></div>
-<div class="grid">
-<label>Repository<input name="source" required placeholder="owner/repository or GitHub URL"></label>
-<label>Branch<input name="branch" placeholder="Default branch"></label>
-<label>GitHub key<select name="key"></select></label>
-<label>Destination group<select name="group"></select></label>
-<label>Where scripts run<select name="urls"><option value="own">Each script's @match</option><option value="group">Group URL patterns</option></select></label>
+<div class="head"><h2>Import from GitHub</h2><button type="button" class="icon-only close" aria-label="Close" title="Close" data-icon="x"></button></div>
+<ol class="steps"><li>Find the repository</li><li>Choose scripts</li></ol>
+<div data-step="1">
+<label>Repository address<input name="source" required placeholder="https://github.com/owner/repository" autocomplete="off"></label>
+<small>Open the repository on GitHub and copy the address from your browser.</small>
+<label class="line"><input type="checkbox" name="private">This repository is private</label>
+<div id="keyBox" hidden>
+<label id="keyPick">Access key<select name="key"></select></label>
+<div id="keyNew">
+<p>GitHub needs a token to let InjexJs read your private files. You do this once.</p>
+<ol>
+<li><a id="tokenLink" target="_blank" rel="noopener">Open GitHub's token page</a>. Under <strong>Resource owner</strong>, choose who owns the repository.</li>
+<li>Under <strong>Repository access</strong>, choose <strong>Only select repositories</strong> and pick yours.</li>
+<li>Under <strong>Permissions</strong>, add <strong>Contents</strong> and leave it on <strong>Read-only</strong>.</li>
+<li>Select <strong>Generate token</strong>, copy it and paste it here.</li>
+</ol>
+<label>Token<input name="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+<label>Name for this key<input name="keyName" maxlength="80" placeholder="My GitHub"></label>
 </div>
-<small>1. Enter a repository. 2. Scan it. 3. Choose files and import. Private repositories need a key saved and unlocked in Settings. <a href="guide.html#github" target="_blank" rel="noopener">Step-by-step guide</a></small>
-<label id="repoSites">New group URL patterns · needed only for scripts without @match<textarea name="sites" rows="2" placeholder="https://example.com/*"></textarea></label>
-<div id="repoPreview" hidden>
+<label id="keyPass"><span></span><input name="pass" type="password" autocomplete="off"></label>
+<small id="passHint"></small>
+<div class="line"><button type="button" id="keySave" data-icon="key-round">Save key</button></div>
+</div>
+<details><summary>Use a different branch</summary><label>Branch<input name="branch" placeholder="Default branch"></label></details>
+</div>
+<div data-step="2" id="repoPreview">
 <div class="line"><label class="line"><input type="checkbox" name="all">Select all</label><div class="spacer"></div><small id="repoCount"></small></div>
 <section id="repoFiles"></section>
-<label class="line"><input type="checkbox" name="link" checked>Link matching local @id entries and keep their installed code</label>
-<label class="line"><input type="checkbox" name="runNew">Run new scripts right after importing</label>
-<small>Check &amp; update installs newer copies of imported files and backs up the previous code. Only import repositories you trust.</small>
+<div class="grid">
+<label>Put them in<select name="group"></select></label>
+<label>Run them on<select name="urls"><option value="own">The sites written in each script</option><option value="group">The group's sites</option></select></label>
+</div>
+<label id="repoSites">Sites for the new group · needed only if a script has no @match<textarea name="sites" rows="2" placeholder="https://example.com/*"></textarea></label>
+<label class="line"><input type="checkbox" name="runNew">Turn on new scripts right away</label>
+<label class="line"><input type="checkbox" name="link" checked>Connect scripts I already have to their GitHub file</label>
+<small>Scripts can read and change the pages they run on. Only import repositories you trust.</small>
 </div>
 <div id="repoStatus" role="status"></div>
-<footer><button type="button" id="repoScan" data-icon="scan-search">Scan repository</button><div class="spacer"></div><button type="button" id="repoCancel">Cancel</button><button class="primary" data-icon="download" disabled>Import selected</button></footer>
+<footer><a href="guide.html#github" target="_blank" rel="noopener">Need help?</a><div class="spacer"></div><button type="button" id="repoBack">Back</button><button type="button" id="repoCancel">Cancel</button><button class="primary" id="repoScan" data-icon="scan-search">Find scripts</button><button class="primary" id="repoImport" data-icon="download" disabled>Import selected</button></footer>
 </form>
 </dialog>
 <dialog id="reviewProgress"><h2>Loading update…</h2><progress></progress><footer><div class="spacer"></div><button>Cancel</button></footer></dialog>
@@ -39,6 +59,7 @@
 <label class="line"><input type="checkbox" name="shared">Use group URL patterns</label>
 <label id="groupSites">URL patterns · one per line<textarea name="sites" rows="4" placeholder="*.example.com&#10;https://example.org/orders/*&#10;/^https:\/\/example\.net\/item\/\d+/"></textarea></label>
 <small id="groupHint"></small>
+<label class="probe">Test a page<input name="probe" inputmode="url" autocomplete="off" placeholder="Paste a page address to see if it matches"><small role="status"></small></label>
 <div class="error" role="alert"></div>
 <footer><button type="button" class="danger" data-icon="trash-2">Delete group</button><div class="spacer"></div><button type="button" class="cancel">Cancel</button><button class="primary" data-icon="save">Save group</button></footer>
 </form></dialog>
@@ -70,6 +91,7 @@
 <div id="targets"></div>
 <label id="ownSites">This script's URL patterns · one per line<textarea name="sites" rows="3" placeholder="https://example.com/*&#10;*.example.org"></textarea></label>
 <div id="matchHint" class="line"><small class="grow"></small><button type="button">Use @match from code</button></div>
+<label class="probe">Test a page<input name="probe" inputmode="url" autocomplete="off" placeholder="Paste a page address to see if it matches"><small role="status"></small></label>
 <div class="grid">
 <label>Run at<select name="runAt"></select></label>
 <label>Inject into<select name="injectInto"></select></label>
@@ -81,7 +103,7 @@
 <label class="line"><input type="checkbox" name="enabled">Run on matching pages</label>
 <label class="line" id="ignore"><input type="checkbox" name="ignore">Ignore future GitHub updates</label>
 <div class="error" role="alert"></div>
-<footer><button type="button" class="danger" data-icon="trash-2">Delete script</button><div class="spacer"></div><button type="button" class="cancel">Cancel</button><button class="primary" data-icon="save">Save script</button></footer>
+<footer><button type="button" class="danger" data-icon="trash-2">Delete script</button><div class="spacer"></div><button type="button" class="cancel">Cancel</button><button type="button" id="skipUpdate" data-icon="x" hidden>Deny update</button><button class="primary" data-icon="save">Save script</button></footer>
 </form></dialog>
 <script src="ace/ace.js"></script><script src="ace/mode-javascript.js"></script>
 <script src="ace/theme-github_light_default.js"></script><script src="ace/theme-tomorrow_night.js"></script><script src="ace/ext-language_tools.js"></script>

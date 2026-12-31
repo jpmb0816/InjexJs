@@ -25,15 +25,30 @@ async function run() {
     await page.goto('chrome://extensions')
     await page.evaluate(() => chrome.developerPrivate.updateProfileConfiguration({inDeveloperMode:true}))
     await page.goto(url('library.html'))
-    await page.waitForSelector('.empty')
-    await shot('empty-dark')
+    // First run: the checklist leads to a script without asking for a group first.
+    await page.getByText('Get started').waitFor()
+    assert.equal(await page.locator('.intro li.done').count(),1)
+    await shot('intro')
+    await page.getByRole('button',{name:'Write or paste'}).click()
+    await page.fill('#scriptForm [name=title]','First')
+    const verdict = page.locator('#scriptForm .probe small')
+    await page.fill('#scriptForm [name=probe]','example.com/page')
+    assert.match(await verdict.innerText(),/^Yes.*https:\/\/example\.com\/\*/)
+    await page.fill('#scriptForm [name=probe]','https://shop.test/')
+    assert.match(await verdict.innerText(),/^No.*add shop\.test/)
+    await page.fill('#scriptForm [name=sites]','shop.test')
+    assert.match(await verdict.innerText(),/^Yes/)
+    await shot('tester')
+    await page.click('#scriptForm .primary')
+    await page.getByText('1 of 1 on').waitFor()
+    assert.equal(await page.locator('.intro').count(),0)
     const code = '// ==UserScript==\n// @name Cart helper\n// @version 1.2.0\n// @author Demo\n// ==/UserScript==\n\nconst total = 42\ndocument.title = `Total ${total}`\n'
     const base = {group:'shop',inherit:true,matches:[],code,enabled:true,url:'',version:'1.2.0',history:[]}
-    const library = {revision:0,onOpen:false,groups:[
+    const library = {revision:1,groups:[
       {id:'shop',name:'Shop tools',description:'Checkout and cart helpers',enabled:true,matches:['*://*.example.com/*','https://example.org/orders/*']},
       {id:'docs',name:'Documentation',description:'',enabled:false,matches:['*://docs.example.net/*']}
     ],scripts:[
-      {...base,id:'a',name:'Cart helper',description:'Shows the running total in the title',custom:true,url:'https://raw.githubusercontent.com/demo/scripts/main/cart.js',
+      {...base,id:'a',name:'Cart helper',description:'Shows the running total in the title, checks each price against the saved benchmark, and warns about tickets outside the range',custom:true,url:'https://raw.githubusercontent.com/demo/scripts/main/cart.js',
         repo:{name:'demo/scripts',branch:'main',path:'cart.js'}},
       {...base,id:'b',name:'Order export',description:'Adds a CSV button',enabled:false,inherit:false,matches:['https://example.org/orders/*']},
       {...base,id:'c',group:'docs',name:'Wide layout'}
@@ -64,11 +79,11 @@ async function run() {
     await page.getByRole('switch',{name:'Enable Order export'}).check()
     await page.getByRole('switch',{name:'Enable Documentation'}).check()
     let stored
-    for (let i = 0; i < 50 && stored?.revision !== 4; i++) {
+    for (let i = 0; i < 50 && stored?.revision !== 5; i++) {
       if (i) await page.waitForTimeout(50)
       stored = await page.evaluate(async () => (await chrome.storage.local.get('library')).library)
     }
-    assert.equal(stored.revision,4)
+    assert.equal(stored.revision,5)
     assert.deepEqual(stored.scripts.map(s => s.enabled),[false,true,true])
     assert.equal(stored.groups[1].enabled,true)
     assert.equal(await page.evaluate(() => window.sameDocument),true)
@@ -157,7 +172,7 @@ async function run() {
     await page.getByRole('button',{name:'Back up current'}).click()
     await shot('versions-light')
     await page.keyboard.press('Escape')
-    await page.getByRole('button',{name:'Import repository'}).click()
+    await page.getByRole('button',{name:'Import from GitHub'}).click()
     await shot('repo-light')
     await page.keyboard.press('Escape')
     await shot('settings-light',other)
@@ -167,7 +182,24 @@ async function run() {
     await other.waitForSelector('.group')
     assert.equal(await theme(other),'light')
     assert.equal(await other.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true)
+    await other.getByText('Scripts cannot run on this page').waitFor()
+    // The popup normally sits over a website. Stand in for that tab.
+    const over = async address => {
+      await other.addInitScript(address => { if (globalThis.chrome?.tabs) chrome.tabs.query = async () => [{id:1,url:address}] },address)
+      await other.reload()
+      await other.waitForSelector('.page')
+    }
+    await over('https://example.org/orders/5')
+    assert.match(await other.locator('.page').innerText(),/example\.org\s+1 of 2 scripts for this page are on/)
+    await other.locator('.page').getByRole('button',{name:'Turn on'}).waitFor()
     await shot('popup-light',other)
+    await over('https://unknown.test/')
+    assert.match(await other.locator('.page').innerText(),/No scripts run here yet/)
+    const [added] = await Promise.all([ctx.waitForEvent('page'),other.getByRole('button',{name:'Add script here'}).click()])
+    await added.waitForSelector('#scriptDialog[open]')
+    assert.equal(await added.inputValue('#scriptForm [name=sites]'),'*://unknown.test/*')
+    await added.close()
+    await other.bringToFront()
     assert.ok(await other.evaluate(() => [...document.querySelectorAll('.group')].every(row => {
       const [first,...rest] = [...row.querySelectorAll('button')].map(b => b.getBoundingClientRect())
       return rest.every(b => Math.abs(b.top+b.bottom-first.top-first.bottom) < 6)
@@ -176,6 +208,20 @@ async function run() {
     await other.getByRole('button',{name:'Expand details for Cart helper'}).click()
     assert.equal(await other.locator('.script .tag:has-text("document-idle")').count(),1)
     await shot('popup-one',other)
+    assert.ok(await other.evaluate(() => {
+      const facts = document.querySelector('.facts').getBoundingClientRect(), name = document.querySelector('.facts').parentElement.querySelector('strong').getBoundingClientRect()
+      return facts.top >= name.bottom && facts.right > innerWidth-40 && !document.querySelector('.fold:focus-visible')
+    }),'Popup details are not laid out below the name')
+    // One button for all scripts in a group. Other groups stay as they are.
+    const facts = other.locator('.facts')
+    await other.getByRole('button',{name:'Hide all details in Shop tools'}).click()
+    assert.equal(await facts.count(),0)
+    await other.getByRole('button',{name:'Show all details in Shop tools'}).click()
+    assert.equal(await facts.count(),2)
+    await shot('popup-group',other)
+    await other.reload()
+    await other.waitForSelector('.facts')
+    assert.equal(await facts.count(),2)
     await other.getByRole('button',{name:'Show script details'}).click()
     assert.equal(await other.locator('.script .tag:has-text("document-idle")').count(),3)
     await other.getByRole('radio',{name:'Dark theme'}).check()
@@ -187,6 +233,37 @@ async function run() {
     await page.goto(url('guide.html'))
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('a[href^="#"]')].filter(a => !document.querySelector(a.hash)).map(a => a.hash)),[])
     await shot('guide')
+    const answers = async text => {
+      await page.fill('#query',text)
+      return (await page.locator('.topic:visible > summary').allInnerTexts()).map(t => t.split('\n')[0])
+    }
+    for (const [text,wanted] of [
+      ['how do I import a private repo',/private repository/],
+      ['script not running',/Nothing runs|does not run/],
+      ['why is my script not working?',/Nothing runs|does not run/],
+      ['@run-at',/@run-at/],['inject into',/@inject-into/],
+      ['undo an update',/Update my scripts|broke something/],
+      ['imprt repositry',/GitHub repository/],
+      ['Check repository, branch, file and GitHub key access (HTTP 404).',/404/],
+      ['forgot password',/forgot my passphrase/],
+      ['regex',/websites a script runs on/],['multiple @match',/lines at the top|websites/],
+      ['turn off all scripts in a folder',/groups/],['which script runs first',/runs first/],
+      ['github token expired',/401|private/]
+    ]) {
+      const results = await answers(text)
+      assert.match(results[0] || 'nothing',wanted,text + ' → ' + results.slice(0,4).join(' | '))
+    }
+    assert.ok(await page.locator('.topic:not([open]) .snippet:visible').count() > 0)
+    await shot('guide-search')
+    assert.deepEqual(await answers('zzzz qqqq'),[])
+    await page.getByRole('button',{name:'Show all topics'}).click()
+    await page.getByRole('button',{name:'Fix a problem',exact:true}).click()
+    assert.ok((await page.locator('.topic:visible').count()) >= 10)
+    await shot('guide-problems')
+    await page.goto(url('guide.html#private'))
+    assert.equal(await page.locator('#private').evaluate(n => n.open),true)
+    await page.goto(url('library.html#import'))
+    await page.waitForSelector('#repoDialog[open]')
     assert.deepEqual(errors,[])
     console.log('PASS themes, in-place switches, search, editor theme, suggestions, inline errors and confirmations')
   } finally { await ctx.close() }

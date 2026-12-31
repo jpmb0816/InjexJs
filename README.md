@@ -1,18 +1,18 @@
 # InjexJs
 
-**Version 1.2.0** · Released December 31, 2026 · Chrome 120+
+**Version 1.3.0** · Released December 31, 2026 · Chrome 120+
 
-InjexJs runs your JavaScript on websites you choose. Group scripts by site, edit them locally, review individual updates or update an imported GitHub repository in one click. The extension runs without a remote service or a scheduled updater.
+InjexJs runs your JavaScript on websites you choose. Group scripts by site, edit them locally, review individual updates or update an imported GitHub repository together. The extension runs without a remote service or a scheduled updater.
 
-[Download v1.2.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.2.0) · [Release history](CHANGELOG.md) · [Developer guide](DEVELOPMENT.md)
+[Download v1.3.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.3.0) · [Release history](CHANGELOG.md) · [Developer guide](DEVELOPMENT.md)
 
 | Choose | Download | Next step |
 | --- | --- | --- |
-| Windows setup | [InjexJs-Setup.exe](https://github.com/jpmb0816/InjexJs/releases/download/v1.2.0/InjexJs-Setup.exe) | Run setup, then finish in Chrome |
-| Manual install | [InjexJs.zip](https://github.com/jpmb0816/InjexJs/releases/download/v1.2.0/InjexJs.zip) | Extract the archive and load the extension folder |
-| Edit the extension | [Source code](https://github.com/jpmb0816/InjexJs/tree/v1.2.0) | Follow the developer guide |
+| Windows setup | [InjexJs-Setup.exe](https://github.com/jpmb0816/InjexJs/releases/download/v1.3.0/InjexJs-Setup.exe) | Run setup, then finish in Chrome |
+| Manual install | [InjexJs.zip](https://github.com/jpmb0816/InjexJs/releases/download/v1.3.0/InjexJs.zip) | Extract the archive and load the extension folder |
+| Edit the extension | [Source code](https://github.com/jpmb0816/InjexJs/tree/v1.3.0) | Follow the developer guide |
 
-The Windows installer is unsigned. Compare the SHA-256 of your download with [SHA256SUMS.txt](https://github.com/jpmb0816/InjexJs/releases/download/v1.2.0/SHA256SUMS.txt). In PowerShell run `Get-FileHash .\InjexJs-Setup.exe -Algorithm SHA256` from your downloads folder. Substitute InjexJs.zip for the manual package.
+The Windows installer is unsigned. Compare the SHA-256 of your download with [SHA256SUMS.txt](https://github.com/jpmb0816/InjexJs/releases/download/v1.3.0/SHA256SUMS.txt). In PowerShell run `Get-FileHash .\InjexJs-Setup.exe -Algorithm SHA256` from your downloads folder. Substitute InjexJs.zip for the manual package.
 
 Your previous Script Injector library is separate. Disable duplicate scripts if you use both.
 
@@ -34,6 +34,13 @@ To rebuild from the project root, install Inno Setup 6 and run the following Pow
 2. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the **extension** folder (the folder containing manifest.json).
 3. In the extension's **Details**, enable **Allow User Scripts** if shown. Keep Developer mode enabled on older Chrome versions.
 4. Open the extension and follow the steps below to try it on example.com.
+
+## Getting help inside InjexJs
+
+- **Get started** in the popup and library shows what is left to set up, with a button for each step.
+- The top of the popup says which scripts run on the current page. **Add script here** starts one for that site.
+- **Test a page** in the script and group forms tells you whether an address matches before you save.
+- The **?** button opens Help. Search it with a question, a header line or a pasted error message, pick a topic, or choose a task to start it. Press `/` to jump to the search box.
 
 ## Run and edit your first script
 
@@ -105,7 +112,7 @@ Backups use local Chrome storage. If space runs low, download and delete older c
 ## Working with groups
 
 - The group switch turns every script in the group on or off. Turning on one script in a group that is off starts only that script.
-- The arrows collapse a group or a script's details. Toolbar buttons do this for all of them. The popup and library remember their own layout.
+- The arrows collapse a group or a script's details. Toolbar buttons do this for all of them. The details button on a group shows or hides the details of every script in it. The popup and library remember their own layout.
 - The three-dot menu checks the group for updates, reloads its open tabs, moves it in the injection order, moves its scripts to another group or deletes it with its scripts and backups.
 - Clear **Use group URL patterns** in the group to run every member on its own `@match` lines or list.
 
@@ -114,29 +121,26 @@ Backups use local Chrome storage. If space runs low, download and delete older c
 - Create groups with a name, description and one site pattern per line. Use `example.com` for both HTTP and HTTPS, `*.example.com` for the domain and subdomains, or `https://example.com/orders/*` for a path prefix. A trailing slash alone matches that exact path. Use `*://*/*` only if you intend to run on every HTTP and HTTPS site.
 - Scripts inherit group targets by default. Uncheck **Use group URL patterns** to replace them with the script's own list. The list starts as the script's `@match` lines and follows them until you edit it. **Use @match from code** restores them. Review the effective targets before enabling.
 - Paste or write code, load a local file, or use **Load URL** with a GitHub file link or a direct HTTPS link without redirects. Only install code you trust. Scripts run on top-level page loads, by default in the page's main JavaScript world at document idle. Reload existing tabs after changes. Turning a script off stops future injections. It does not undo previous page changes.
-- New scripts start disabled. Move one script through **Edit → Group**, or all of them with the group's menu.
+- Scripts you write start on. Imported repositories start off unless you choose **Turn on new scripts right away**. Move one script through **Edit → Group**, or all of them with the group's menu.
 - The offline Ace editor supports highlighting, indentation and basic suggestions with Ctrl+Space. Changing existing code marks it **Customized**. Editing only descriptions or targets leaves this badge unchanged. Name and description fields are local labels initialized from the header.
 - Library data lives in local Chrome extension storage. Uninstalling removes it. There is no cloud sync, dependency manager, GM API, CSS injector or automatic migration.
 
 ## GitHub repository imports
 
-The same steps, with more detail, are in the extension under the **?** button.
-
-1. In **Library**, choose **Import repository**.
-2. Enter `owner/repository` or the repository's GitHub URL. Leave **Branch** blank for the default branch.
-3. For a private repository, create a token as described under [GitHub releases](#github-releases), save it in **Settings** and choose it as the **GitHub key**. Public repositories need no key.
-4. Choose a **Destination group** or **Create group from repository**.
-5. Under **Where scripts run**, keep **Each script's @match** to use the sites written in each file. Choose **Group URL patterns** to use the group's list instead. A file without a usable `@match` always uses the group's list.
-6. Click **Scan repository**. It lists all `.js` files, including `.user.js` and files in folders. Deselect build tools, tests and libraries.
-7. Check **Run new scripts** to start them now, or leave it off to review the code first. Click **Import selected** and reload the website.
+1. On GitHub, open the repository and copy its address.
+2. In **Library**, choose **Import from GitHub** and paste the address. Open **Use a different branch** only if you need one.
+3. For a private repository, check **This repository is private** and follow the steps shown. They create a read-only token, encrypt it with a passphrase you choose and save it for next time.
+4. Click **Find scripts**. It lists all `.js` files, including files in folders. Build tools and tests are left unselected.
+5. Choose the scripts, the group to put them in and where they run. **The sites written in each script** follows every `@match` line. **The group's sites** uses the group's list. A file without a usable `@match` always uses the group's list.
+6. Click **Import selected**. In the green box that appears, click **Turn on**, then **Reload matching tabs**.
 
 After importing:
 
-- **Check & update** on the repository card installs all updates across groups, including scripts that are off, and backs up the previous code. It skips a script whose `@match` lines changed or that dropped `@storage local`. Use **Check** and **Review** for those.
-- **Check** beside one script looks for its update without installing it. **Ignore future GitHub updates** excludes a script.
+- **Check & update** on the repository card finds updates across groups, including scripts that are off. It lists the old and new versions and marks scripts you edited. Clear any you don't want, then choose **Install selected**. Nothing is installed before that, and the previous code is backed up. It skips a script whose `@match` lines changed or that dropped `@storage local`. Use **Check** and **Review** for those.
+- **Check** beside one script looks for its update and marks it without installing it. **Ignore future GitHub updates** excludes a script.
 - **Add files** rescans the branch. Removed or renamed files stay installed. Failed checks leave a script unchanged.
 - Files named by `@depends` and `@id` load before the files that need them. Check **Injection order** when combining them with existing scripts.
-- Keep **Link matching local @id entries** selected to preserve the code, IDs, URL patterns and stored data of matching local scripts in the destination group.
+- Keep **Connect scripts I already have to their GitHub file** selected to preserve the code, IDs, URL patterns and stored data of matching local scripts in the destination group.
 
 ## GitHub releases
 
@@ -160,7 +164,7 @@ The vault stores encrypted tokens in local extension storage using AES-256-GCM w
 
 Increment @version with each release. Integers and dotted numbers such as 1.10.0 are supported. Update @released and @changelog too. Single GitHub file imports require a numeric @version. Repository imports track content changes for files without numeric versions. Once a numeric version is installed, only higher versions qualify. The header must precede the code. The editor shows author, homepage, date, license and changelog when supplied.
 
-The popup checks eligible GitHub files on open by default. Disable **Check on open** for manual checks only. **Check updates** works in both views. No timer runs. The progress bar tracks completed checks. **Cancel check** stops outstanding requests and keeps completed results. You can also cancel a pending import or update review. A check downloads the file to read its header. **Review** loads the latest code again. **Install update** replaces the code, after backing up the previous version, with an extra confirmation for customized copies. Group, enabled state and hand-edited URL patterns stay intact. If the script uses its `@match` lines and an update changes them, the review shows the old and new sites. Editing the local @version does not change the installed GitHub version used for comparison. Select **Ignore future GitHub updates** in Edit to skip a script until you clear that option. Local files and other HTTPS imports are one-time copies.
+InjexJs only checks GitHub when you ask it to. Opening the popup or library never starts a check, and no timer runs. **Check updates** works in both views. The progress bar tracks completed checks. **Cancel check** stops outstanding requests and keeps completed results. You can also cancel a pending import or update review. A check downloads the file to read its header. Scripts with an update are marked until you decide, even after the popup closes. Point at the mark for versions, changelog, release date, new sites and local edits. **Accept** installs exactly the update that was found, after backing up the previous version and with an extra confirmation for customized copies. **Deny** hides it until a newer version appears, and **Undo deny** in the script's details brings it back. **Accept all** and **Deny all** decide for a whole group. **Review** shows the code first and is required when an update changes where a script runs or drops local storage. Group, enabled state and hand-edited URL patterns stay intact. Editing the local @version does not change the installed GitHub version used for comparison. Select **Ignore future GitHub updates** in Edit to skip a script until you clear that option. Local files and other HTTPS imports are one-time copies.
 
 ## Troubleshooting
 

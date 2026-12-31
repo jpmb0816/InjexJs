@@ -1,7 +1,8 @@
 import {session,storeKey,tokenFor} from './vault.js'
 import {orderDialog,versionsDialog} from './manage.js'
 import {withHistory,read,starter,headerMatches,ownMatches,usable,ignoredHeaders,runSettings,runTimes,worlds,sharesPatterns,
-  removeGroup,wakeGroup,patterns, sourceURL, github, metadata, download} from './core.js'
+  removeGroup,wakeGroup,accepts,rules,patterns, sourceURL, github, metadata, download} from './core.js'
+import {loadUpdates,editUpdates,current} from './updates.js'
 import {ask,setLabel,showError} from './ui.js'
 import {fetchScript,available} from './repositories.js'
 
@@ -62,6 +63,26 @@ function show(form,title,remove,submit) {
   dialog.scrollTop = 0
 }
 
+// Tell people whether an address matches before they save.
+function probe(form,lines) {
+  const input = form.elements.probe, note = input.nextElementSibling
+  const paint = () => {
+    note.className = ''
+    let page = input.value.trim()
+    if (!page) return note.textContent = ''
+    try { page = new URL(page.includes('://') ? page : 'https://' + page) } catch { return note.textContent = 'Paste a full address, such as https://example.com/page' }
+    const {matches,invalid} = usable(lines())
+    const hit = matches.find(m => accepts(rules([m]),page))
+    note.className = hit ? 'yes' : 'no'
+    note.textContent = (hit ? 'Yes, it runs there. Matched by ' + hit : 'No, it does not run there. For the whole site, add ' + page.hostname) +
+      (invalid.length ? '. Fix this line: ' + invalid[0] : '')
+  }
+  input.value = ''
+  input.oninput = paint
+  paint()
+  return paint
+}
+
 function replace(items,item) {
   return items.some(i => i.id === item.id) ? items.map(i => i.id === item.id ? item : i) : [...items,item]
 }
@@ -79,11 +100,13 @@ export function setup(db,save,notify) {
     g.sites.value = old?.matches.join('\n') || ''
     g.shared.checked = !old || sharesPatterns(old)
     g.shared.onchange = () => {
-      byId('groupSites').hidden = !g.shared.checked
+      byId('groupSites').hidden = groupForm.querySelector('.probe').hidden = !g.shared.checked
       byId('groupHint').textContent = g.shared.checked ? 'Scripts in this group run on these sites unless you give one its own patterns.' :
         'Off: every script in this group runs on its own @match or its own list. The group list is kept for later.'
     }
     g.shared.onchange()
+    g.sites.oninput = probe(groupForm,() => g.shared.checked ? g.sites.value.split('\n') : [])
+    groupForm.querySelector('.probe').hidden = !g.shared.checked
     show(groupForm,old ? 'Edit group' : 'New group',old && (async () => {
       const count = db.scripts.filter(s => s.group === old.id).length
       if (!await ask('Delete ' + old.name + '?',count ? 'This also deletes its scripts (' + count + ') and all their backups. This cannot be undone.' :
@@ -99,14 +122,17 @@ export function setup(db,save,notify) {
     })
   }
 
-  function script(old,selected,update) {
+  function script(old,selected,update,host) {
     const incoming = update?.code
-    if (!db.groups.length) return group()
+    // Without a group yet, make one on save instead of asking for it first.
+    const fresh = {id:crypto.randomUUID(),name:'My scripts',description:'',enabled:true,shared:false,matches:[]}
+    const pool = db.groups.length ? db.groups : [fresh]
+    const groupById = id => pool.find(g => g.id === id)
     scriptForm.reset()
-    f.group.replaceChildren(...db.groups.map(i => new Option(i.name,i.id)))
-    f.group.value = old?.group || selected?.id || db.groups[0].id
-    f.inherit.checked = old?.inherit ?? true
-    f.enabled.checked = old?.enabled ?? false
+    f.group.replaceChildren(...pool.map(i => new Option(i.name,i.id)))
+    f.group.value = old?.group || selected?.id || pool[0].id
+    f.inherit.checked = old?.inherit ?? !host
+    f.enabled.checked = old?.enabled ?? true
     f.ignore.checked = old?.ignore ?? false
     f.sites.value = old ? ownMatches(old).join('\n') : ''
     let header = headerMatches(old?.code || '')
@@ -135,7 +161,7 @@ export function setup(db,save,notify) {
       if (!byId('scriptDialog').open) return
       const current = await read()
       if (current.revision !== db.revision && JSON.stringify(current.scripts) === JSON.stringify(db.scripts)
-          && JSON.stringify(current.groups) === JSON.stringify(db.groups) && current.onOpen === db.onOpen) {
+          && JSON.stringify(current.groups) === JSON.stringify(db.groups)) {
         db.vault = current.vault
         db.revision = current.revision
         keyOptions(f.keyId.value)
@@ -161,7 +187,7 @@ export function setup(db,save,notify) {
     byId('warning').hidden = !(incoming && old.custom)
     byId('warning').textContent = byId('warning').hidden ? '' : 'This script has local edits. Installing will save a backup in Versions before replacing the active code.'
     byId('loading').hidden = true
-    let baseline = incoming ?? old?.code ?? starter(sharesPatterns(selected || db.groups[0]) ? (selected || db.groups[0]).matches : [])
+    let baseline = incoming ?? old?.code ?? starter(host ? ['*://' + host + '/*'] : sharesPatterns(selected || pool[0]) ? (selected || pool[0]).matches : [])
     let imported = false
     const previous = metadata(old?.code || '')
     // While the list still equals the code's @match lines, editing the code updates it.
@@ -172,7 +198,9 @@ export function setup(db,save,notify) {
       lastHeader = text
       paintCode()
     }
+    const paintProbe = probe(scriptForm,() => f.inherit.disabled || !f.inherit.checked ? f.sites.value.split('\n') : groupById(f.group.value).matches)
     function paintCode() {
+      paintProbe()
       const own = f.inherit.disabled || !f.inherit.checked
       const count = header.matches.length, same = f.sites.value.trim() === lastHeader
       const lines = count === 1 ? '1 @match line' : count + ' @match lines'
@@ -206,10 +234,10 @@ export function setup(db,save,notify) {
     choices(f.injectInto,worlds,{page:'shares the page’s JavaScript',content:'isolated from the page’s JavaScript',auto:'same as page'})
     const refresh = () => {
       const group = groupById(f.group.value), shares = sharesPatterns(group)
-      f.inherit.disabled = !shares
+      f.inherit.disabled = f.inherit.closest('label').hidden = !shares
       const own = !shares || !f.inherit.checked
       byId('ownSites').hidden = !own
-      byId('targets').textContent = !shares ? group.name + ' has group URL patterns switched off, so this script uses its own list.' :
+      byId('targets').textContent = group === fresh ? 'This creates a group named My scripts. You can rename it later.' : !shares ? group.name + ' has group URL patterns switched off, so this script uses its own list.' :
         own ? '' : 'Runs on: ' + group.matches.join(' · ')
       paintCode()
       byId('origin').textContent = url
@@ -291,6 +319,11 @@ export function setup(db,save,notify) {
       if (file) importCode('',file)
       event.target.value = ''
     }
+    byId('skipUpdate').hidden = !incoming
+    byId('skipUpdate').onclick = async () => {
+      await editUpdates(all => { all[old.id] = {code:update.code,version:update.version,sourceHash:update.sourceHash,found:update.found || Date.now(),denied:true} })
+      byId('scriptDialog').close()
+    }
     setLabel(scriptForm.querySelector('.primary'),incoming ? 'Install update' : 'Save script')
     const heading = incoming ? 'Review update · ' + (old.version || 'Installed') + ' → ' + (metadata(incoming).version || 'Latest') :
       old ? 'Edit script' : 'New script'
@@ -325,6 +358,7 @@ export function setup(db,save,notify) {
       }
       if (incoming && old.custom && !await ask('Replace your customized code?','Your edits will be backed up first. You can restore them from Versions.','Back up and install')) return
       const saved = withHistory(old,item,incoming ? 'Before GitHub update' : 'Before edit')
+      if (item.group === fresh.id) next.groups.push(fresh)
       if (item.enabled && !old?.enabled) wakeGroup(next,next.groups.find(g => g.id === item.group))
       return save({...next,scripts:replace(next.scripts,saved)})
     })
@@ -337,6 +371,7 @@ export function setup(db,save,notify) {
     if (type === 'versions') return versionsDialog(db,id,save)
     if (type === 'group') group(groupById(id))
     if (type === 'script') script(null,groupById(id))
+    if (type === 'site') script(null,null,null,id)
     const old = scriptById(id)
     if (type === 'edit' && old) script(old)
     if (type === 'update' && old && github(old.url) && !old.ignore) {
@@ -346,8 +381,10 @@ export function setup(db,save,notify) {
       progress.oncancel = () => controller.abort()
       progress.showModal()
       try {
-        if (old.token) throw Error('Encrypt legacy keys in Settings.')
-        const next = await fetchScript(old,await tokenFor(db.vault,old.keyId),controller.signal)
+        // Show the saved update. Download only if there is none.
+        const saved = (await loadUpdates())[id]
+        if (!current(old,saved) && old.token) throw Error('Encrypt legacy keys in Settings.')
+        const next = current(old,saved) ? saved : await fetchScript(old,await tokenFor(db.vault,old.keyId),controller.signal)
         if (controller.signal.aborted) return
         progress.close()
         if (!available(old,next)) throw Error('No newer version available.')

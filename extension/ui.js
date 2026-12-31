@@ -80,6 +80,47 @@ export function ask(title,message,action,danger = false,field) {
   })
 }
 
+function place(node,anchor) {
+  const at = anchor.getBoundingClientRect(), {offsetWidth:w,offsetHeight:h} = node
+  node.style.left = Math.max(8,Math.min(at.left,innerWidth - w - 8)) + 'px'
+  node.style.top = Math.max(8,at.bottom + 6 + h > innerHeight ? at.top - h - 6 : at.bottom + 6) + 'px'
+}
+// Rich tooltip for hover, keyboard focus and touch. rows() returns [label, text] pairs.
+let tips = 0
+export function tooltip(node,title,rows) {
+  let tip, timer
+  const hide = () => { clearTimeout(timer); tip?.remove(); tip = null; node.removeAttribute('aria-describedby') }
+  const show = () => {
+    clearTimeout(timer)
+    if (tip || !node.isConnected) return
+    tip = el('div','','tooltip')
+    tip.id = 'tip-' + ++tips
+    tip.setAttribute('role','tooltip')
+    tip.popover = 'manual'
+    tip.append(el('strong',title))
+    const table = el('dl')
+    for (const [name,text] of rows()) table.append(el('dt',name),el('dd',text))
+    tip.append(table)
+    // Stay open while the pointer moves onto the tooltip.
+    tip.onmouseenter = () => clearTimeout(timer)
+    tip.onmouseleave = later
+    document.body.append(tip)
+    tip.showPopover()
+    place(tip,node)
+    node.setAttribute('aria-describedby',tip.id)
+  }
+  const later = () => { clearTimeout(timer); timer = setTimeout(hide,150) }
+  node.tabIndex = 0
+  node.onmouseenter = () => { clearTimeout(timer); timer = setTimeout(show,120) }
+  node.onmouseleave = later
+  node.onfocus = node.onclick = show
+  node.onblur = later
+  node.onkeydown = e => { if (e.key === 'Escape' && tip) { e.preventDefault(); hide() } }
+  return node
+}
+// Tooltips live outside the list, so clear them before it is redrawn.
+export const clearTooltips = () => document.querySelectorAll('.tooltip').forEach(n => n.remove())
+
 // Button that opens a list of actions. Falsy items are skipped.
 export function menuButton(name,items) {
   const btn = iconButton(name,() => {

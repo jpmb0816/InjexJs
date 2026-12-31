@@ -384,5 +384,5 @@ export function restore(script,backup) {
 
 export async function read() {
   return (await chrome.storage.local.get('library')).library ??
-    {groups:[], scripts:[], revision:0, onOpen:true}
+    {groups:[], scripts:[], revision:0}
 }
