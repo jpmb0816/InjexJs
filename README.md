@@ -1,18 +1,18 @@
 # InjexJs
 
-**Version 1.0.0** · Released December 30, 2026 · Chrome 120+
+**Version 1.1.0** · Released December 31, 2026 · Chrome 120+
 
 InjexJs runs your JavaScript on websites you choose. Group scripts by site, edit them locally, review individual updates or update an imported GitHub repository in one click. The extension runs without a remote service or a scheduled updater.
 
-[Download v1.0.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.0.0) · [Release history](CHANGELOG.md) · [Developer guide](DEVELOPMENT.md)
+[Download v1.1.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.1.0) · [Release history](CHANGELOG.md) · [Developer guide](DEVELOPMENT.md)
 
 | Choose | Download | Next step |
 | --- | --- | --- |
-| Windows setup | [InjexJs-Setup.exe](https://github.com/jpmb0816/InjexJs/releases/download/v1.0.0/InjexJs-Setup.exe) | Run setup, then finish in Chrome |
-| Manual install | [InjexJs.zip](https://github.com/jpmb0816/InjexJs/releases/download/v1.0.0/InjexJs.zip) | Extract the archive and load the extension folder |
-| Edit the extension | [Source code](https://github.com/jpmb0816/InjexJs/tree/v1.0.0) | Follow the developer guide |
+| Windows setup | [InjexJs-Setup.exe](https://github.com/jpmb0816/InjexJs/releases/download/v1.1.0/InjexJs-Setup.exe) | Run setup, then finish in Chrome |
+| Manual install | [InjexJs.zip](https://github.com/jpmb0816/InjexJs/releases/download/v1.1.0/InjexJs.zip) | Extract the archive and load the extension folder |
+| Edit the extension | [Source code](https://github.com/jpmb0816/InjexJs/tree/v1.1.0) | Follow the developer guide |
 
-The Windows installer is unsigned. Compare the SHA-256 of your download with [SHA256SUMS.txt](https://github.com/jpmb0816/InjexJs/releases/download/v1.0.0/SHA256SUMS.txt). In PowerShell run `Get-FileHash .\InjexJs-Setup.exe -Algorithm SHA256` from your downloads folder. Substitute InjexJs.zip for the manual package.
+The Windows installer is unsigned. Compare the SHA-256 of your download with [SHA256SUMS.txt](https://github.com/jpmb0816/InjexJs/releases/download/v1.1.0/SHA256SUMS.txt). In PowerShell run `Get-FileHash .\InjexJs-Setup.exe -Algorithm SHA256` from your downloads folder. Substitute InjexJs.zip for the manual package.
 
 Your previous Script Injector library is separate. Disable duplicate scripts if you use both.
 

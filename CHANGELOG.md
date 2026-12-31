@@ -1,7 +1,10 @@
 ﻿# InjexJs release history
 
-## Unreleased
+## [v1.1.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.1.0) · December 31, 2026
 
+- Import JavaScript files from a public or private GitHub repository. Choose files, link matching local scripts and rescan for additions.
+- Check one script, or update an imported repository in one click with automatic backups.
+- Let trusted scripts keep local data per website with `@storage local`.
 - Choose a system, light or dark theme from the popup, library or Settings. The code editor follows it.
 - Use a redesigned popup, library, settings page and dialogs with Lucide icons.
 - Search the library by script, group or site.
@@ -9,6 +12,16 @@
 - See errors inside the dialog where they happen, and confirm destructive actions in clearer dialogs.
 - Open extension details directly when Allow User Scripts is off.
 - Show editor suggestions above the script dialog.
+
+### Upgrade
+
+Run the new **InjexJs-Setup.exe** in place, or replace the files in your existing extension folder with those from **InjexJs.zip**. Click **Reload** on the InjexJs card in `chrome://extensions`, then reload open website tabs. Keep the same folder to retain your library and keys. Reloading locks the key vault.
+
+For a first installation, follow the [guide for this version](https://github.com/jpmb0816/InjexJs/blob/v1.1.0/README.md).
+
+### Limits
+
+Only top-level HTTP and HTTPS pages are targeted. Scripts execute at document idle. The library is local to the Chrome profile. There is no scheduled update task. The Windows installer is unsigned. SHA256SUMS.txt lists the hashes of both downloads.
 
 ## [v1.0.0](https://github.com/jpmb0816/InjexJs/releases/tag/v1.0.0) · December 30, 2026
 
